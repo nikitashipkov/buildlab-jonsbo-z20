@@ -229,3 +229,20 @@ body.sequence nav{display:none}
  #trace{height:65px}
  .wind .badge{font-size:9px;padding:3px}
 }
+#maintenance{margin-top:14px;font-size:13px;color:#25354a}
+#maintenance details{border-top:1px solid #dfe5eb;padding:12px 0;margin:0}
+#maintenance summary{font-weight:700;cursor:pointer}
+#maintenance p{font-size:12px;line-height:1.55;color:#506077}
+#maintenance button,#maintenance select{padding:7px 10px;border-radius:7px;background:#e8eff5;color:#193650;font-size:12px;font-weight:650;cursor:pointer}
+#maintenance button:hover,#maintenance #searchRig{background:#173952;color:white}
+#maintenance label,.ageLine,#months{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#34485d;margin:10px 0 5px}
+#maintenance select{min-width:0;max-width:85%}
+#months button{flex:1;justify-content:center}
+#partsHeat{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:12px}
+#partsHeat span{background:#eef3f6;border-radius:8px;padding:8px 4px;text-align:center;font-size:11px}
+#partsHeat b{font-size:14px;display:block;margin-top:3px}
+#deposits div{display:grid;grid-template-columns:90px 1fr 40px;align-items:center;margin:8px 0;font-size:12px}
+#deposits i{height:6px;border-radius:5px;background:linear-gradient(to right,#cf8c43 var(--dust),#e3eaef var(--dust));margin-right:8px}
+#maintenance #picks button{display:block;width:100%;margin:7px 0;text-align:left;line-height:1.6}
+#maintenance #picks b{display:block}
+#hwFile,#correction{margin:10px 0}

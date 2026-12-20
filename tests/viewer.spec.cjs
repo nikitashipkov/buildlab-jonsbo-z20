@@ -149,3 +149,23 @@ test('front bottom fan can reverse independently', () => {
   expect(intake.inlet).toBeGreaterThan(0);
   expect(intake.bottom).toBeGreaterThan(exhaust.bottom);
 });
+
+test('dust accumulates with exposure, cleaning restores flow and quick estimates agree', () => {
+  const solve = require('../dist/flow.js');
+  const input = {
+    rpm:[1000,1200,900,1100,900,1000,1200,1100,1100],
+    sign:[1,1,-1,1,-1,1,1,1,1], mesh:[200,0,0,0],
+  };
+  const clean = solve(input);
+  const old = solve({...input, env:{days:180}});
+  const fast = solve({...input, env:{days:180},quick:true});
+  expect(old.inlet).toBeLessThan(clean.inlet);
+  expect(old.chips[1]).toBeGreaterThan(clean.chips[1]);
+  expect(old.aging.filters[2]).toBeGreaterThan(0);
+  expect(old.parts.every(Number.isFinite)).toBe(true);
+  expect(fast.chips).toEqual(old.chips);
+  const clear = solve({...input, quick:true,env:{days:180,pollution:0}});
+  expect(clear.inlet).toBeCloseTo(clean.inlet);
+  const tight = solve({...input,quick:true,env:{wall:10,gap:5}});
+  expect(tight.recycled).toBeGreaterThan(clean.recycled);
+});

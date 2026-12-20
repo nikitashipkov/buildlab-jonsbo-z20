@@ -1,5 +1,5 @@
 // Steady finite-volume pressure network. Lengths in mm, pressure Pa, velocity m/s.
-function solve({rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=[]}){
+function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=[]}){
  const X=46,Y=37,Z=23,S=X*Y,N=S*Z,step=[1,X,S],h=[370/X,295/Y,186/Z]
  const solid=new Uint8Array(N),loss=new Float32Array(N),fans=new Int8Array(N).fill(-1)
  const p=new Float64Array(N+1),g=new Float64Array(N*6),target=new Int32Array(N*6).fill(N),b=new Float64Array(N),diag=new Float64Array(N)
@@ -7,6 +7,11 @@ function solve({rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=
  // Face order: rear, front, bottom, roof, fixed wall, glass.
  const aperture=[mesh[2],mesh[3],mesh[0],mesh[1],0,0]
  const resistance=aperture.map(a=>a?((1+80/a)**2-1)*3:0)
+ // Clearance losses are heuristic; the front and glass remain unobstructed.
+ const wall=env.wall??200,gap=env.gap??20
+ resistance[0]+=2*(30/wall)**2
+ resistance[2]+=1.2*(15/gap)**2
+ for(let d=0;d<4;d++)if(aperture[d])resistance[d]*=1+4*(aging?.filters[d]||0)
  const channels=[2,1,6,0,5,3,7,8,4]
  const cells=[]
  for(let k=0;k<Z;k++)for(let j=0;j<Y;j++)for(let i=0;i<X;i++){
@@ -14,8 +19,8 @@ function solve({rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=
   if(obstacles.some(([l,d,f,r,u,t])=>x>=l&&x<=r&&y>=d&&y<=u&&z>=f&&z<=t)||
     (x+46)**2+(y-34)**2<36**2&&z>=-60&&z<=-5||
     x>=-178&&x<144&&y>=-52&&y<=-41&&z>=-55&&z<=80)solid[a]=1
-  if(x>=-178&&x<144&&y>=-76&&y< -52&&z>=-55&&z<=80)loss[a]=1.3
-  if(x<90&&x> -182&&y>=118.5&&Math.abs(z-22)<61)loss[a]=2
+  if(x>=-178&&x<144&&y>=-76&&y< -52&&z>=-55&&z<=80)loss[a]=1.3*(1+(aging?.inside||0)*2)
+  if(x<90&&x> -182&&y>=118.5&&Math.abs(z-22)<61)loss[a]=2*(env.rad??1)*(1+3*(aging?.inside||0))
   // Vertical ATX supply: front intake and a perforated top outlet.
   // The outermost x layer represents the narrow gap at the front panel.
   if(x>90&&x<180&&y>-28&&y<120&&Math.abs(z)<79){
@@ -69,6 +74,7 @@ function solve({rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=
   }
   if(err<1e-7)break
  }
+ const incomingFlow=Array(6).fill(0)
  let frontSupply=0,psu=0,dust=0,roof=0,bottom=0,faces=new Float32Array(6*N),inlet=0,outlet=0,vel=new Float32Array(N*3),peak=0,seeds=[]
  for(let a of cells){
   for(let d=0;d<6;d++){
@@ -81,13 +87,20 @@ function solve({rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=
     if(d===3&&a%X<34)roof+=Math.abs(flow)
     if(d===2)bottom-=Math.min(0,flow)
     if(flow<0){
-     inlet-=flow
+     incomingFlow[d]-=flow;inlet-=flow
      dust-=flow*(aperture[d]?aperture[d]/(aperture[d]+180):1)
     }else outlet+=flow}
   }
   let speed=Math.hypot(vel[3*a],vel[3*a+1],vel[3*a+2]);peak=Math.max(peak,speed)
   if(speed>.04)seeds.push(a)
  }
+ // Estimate the portion of warm discharge returning to the inlets.
+ const rearOut=sign[2]<0?rpm[2]/1800:0
+ const returnFraction=Math.min(.35,.24*rearOut*50/(wall+50)+.14*15/(gap+15)*bottom/Math.max(1,inlet))
+ const recycled=returnFraction*(cpu+gpu+25)/(4+inlet/3)
+ room+=recycled
+ const common={frontSupply,psu,dust:dust*(env.pollution??1),roof,bottom,inlet,outlet,err,incomingFlow,recycled}
+ if(quick)return common
  // Upwind heat transport. Internal faces exchange advected heat and
  // effective mixing. Ambient inflow carries zero excess temperature.
  const sources=[[],[],[],[]],heat=new Float64Array(N),rise=new Float64Array(N)
@@ -125,8 +138,41 @@ function solve({rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=
   if(residual<.002)break
  }
  const temperature=Float32Array.from(rise,v=>room+v)
- return {temperature,pressure:p,mean:mean/cells.length,slow:slow/cells.length,residual,
-frontSupply,psu,dust,roof,bottom,faces,vel,solid,seeds,peak,inlet,outlet,err}
+ const sample=(x,y,z)=>{
+  let sum=0,count=0
+  for(const a of cells){
+   if(Math.abs((a%X-22.5)*h[0]-x)>30||Math.abs((Math.floor(a/X)%Y-18)*h[1]-y)>26||Math.abs((Math.floor(a/S)-11)*h[2]-z)>32)continue
+   sum+=temperature[a];count++
+  }
+  return count?sum/count:room
+ }
+ const parts=[sample(-55,-20,-35)+11,sample(-106,56,-22)+14,sample(12,40,-20)+6,sample(125,80,0)+5]
+ return {...common,parts,temperature,pressure:p,mean:mean/cells.length,slow:slow/cells.length,residual,
+faces,vel,solid,seeds,peak,inlet,outlet,err}
+}
+
+function solve(input){
+ const {env={},mesh=[],rpm,sign,load=[23,95,260]}=input
+ const exposure=(env.days||0)*(env.hours??8)/1440
+ const aging={filters:[0,0,0,0],inside:0}
+ if(exposure){
+  // Use clean intake by face to estimate deposited dust at fixed duty.
+  const clean=field({...input,quick:true})
+  const apertures=[mesh[2],mesh[3],mesh[0],mesh[1]]
+  aging.filters=apertures.map((size,d)=>size?1-Math.exp(-exposure*(env.pollution??1)*clean.incomingFlow[d]*180/(size+180)/20):0)
+  aging.inside=1-Math.exp(-exposure*clean.dust/65)
+ }
+ const f=field({...input,aging})
+ const [ambient,cpu,gpu]=load,room=ambient+f.recycled
+ const exhaust=[1,6].reduce((n,i)=>n+(sign[i]>0?rpm[i]||0:0),0)/Math.max(1,rpm[1]+(rpm[6]||0))
+ const bypass=Math.max(0,Math.min(f.psu,f.frontSupply))
+ const waste=(cpu+gpu+25)/9
+ const rise=(gpu+25+cpu*(1-.88*exhaust)+waste/(1+bypass/4))/(4+(f.inlet-bypass)/3)
+ const cooling=(rpm[3]+(rpm[7]??rpm[3])+(rpm[8]??rpm[3]))/3
+ f.chips=[room+rise*(.15+.85*exhaust)+cpu*(.21+9/(32+f.roof)+.06*aging.inside)+(env.offset?.[0]||0),
+  room+rise/(1+f.bottom/90)+gpu*(.085+120/(500+cooling)+.04*aging.inside)+(env.offset?.[1]||0)]
+ f.aging=aging
+ return f
 }
 if(typeof self!=='undefined')self.onmessage=e=>self.postMessage(solve(e.data))
 else module.exports=solve

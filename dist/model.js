@@ -6061,7 +6061,7 @@ function mode(wind){
 }
 id('#air').onclick=()=>mode(true);id('#build').onclick=()=>mode(false)
 
-const climate={mesh:[200,0,0,0],load:[23,95,260]}
+const climate={env:{},mesh:[200,0,0,0],load:[23,95,260]}
 let reference=null
 const scopeLab={mode:'flow',x:19,y:18,z:14,points:[],cloud:[]}
 function setupScope(){
@@ -6203,13 +6203,7 @@ function thermal(){
  id('#psuPath').textContent=f&&f.psu<-.05?'Сверху → вперёд':f&&Math.abs(f.psu)<.05?'Нет потока':'Спереди → вверх'
  const values=[]
  if(f){
-  const exhaust=([1,6].reduce((n,i)=>n+(lab.sign[i]>0?lab.rpm[i]:0),0)/Math.max(1,lab.rpm[1]+lab.rpm[6]))
-  // Separate the supply's direct bypass from the main cooling flow.
-  const bypass=Math.max(0,Math.min(f.psu,f.frontSupply))
-  const waste=(cpu+gpu+25)/9
-  const rise=(gpu+25+cpu*(1-.88*exhaust)+waste/(1+bypass/4))/(4+(f.inlet-bypass)/3)
-  values.push(room+(rise*(.15+.85*exhaust))+cpu*(.21+9/(32+f.roof)),
-   room+rise/(1+f.bottom/90)+gpu*(.085+120/(500+(lab.rpm[3]+lab.rpm[7]+lab.rpm[8])/3)),f.dust)
+  values.push(...f.chips,f.dust)
  }
  benchUI.update(values)
  button.textContent=reference?'Убрать сравнение':'Запомнить для сравнения'
@@ -6267,7 +6261,7 @@ function calculate(background=false){
    for(let j=0;j<12;j++)advance(.028)
    Lf()
   }
-  let {rpm,sign,open,obstacles}=lab;worker.postMessage({load:climate.load,mesh:climate.mesh,rpm,sign,open,obstacles})
+  let {rpm,sign,open,obstacles}=lab;worker.postMessage({env:climate.env,load:climate.load,mesh:climate.mesh,rpm,sign,open,obstacles})
  },130)
 }
 function advance(dt){
@@ -6298,6 +6292,16 @@ function paintFlow(){
  if(!lab.wind||!lab.field)return
  ctx.fillStyle='rgba(4,12,24,.34)';ctx.fillRect(0,0,w,h)
  benchUI.place()
+ if(scopeLab.mode==='flow'&&lab.field.aging.inside>0){
+  const speck=new K(),amount=lab.field.aging.inside
+  ctx.save();ctx.fillStyle='#ffe1a3';ctx.globalAlpha=.72
+  for(let i=0;i<amount*1800;i++){
+   const x=(i*127.39%300)-165,z=(i*87.23%125)-50
+   speck.set(i%3?x:x*.8-40,i%3?-40:119,z).project(od)
+   ctx.fillRect((1+speck.x)*w/2,(1-speck.y)*h/2,1.6,1.6)
+  }
+  ctx.restore()
+ }
  renderScope(ctx,w,h)
  if(scopeLab.mode==='heat'||scopeLab.mode==='pressure')return
  ctx.lineCap='round';ctx.lineWidth=1.6
