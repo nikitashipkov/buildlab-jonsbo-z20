@@ -47,7 +47,8 @@ jobs:
 
       - name: Create and check the site archive
         run: |
-          git archive --format=zip --output=buildlab-jonsbo-z20.zip HEAD README.md dist/
+          git archive --format=zip --output=buildlab-jonsbo-z20.zip HEAD \
+            README.md LICENSE LICENSES/ CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md docs/ dist/
           unzip -t buildlab-jonsbo-z20.zip
 
       - name: Upload the checked site

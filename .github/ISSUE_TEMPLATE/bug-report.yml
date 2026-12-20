@@ -1,0 +1,29 @@
+name: Сообщение об ошибке
+description: Проблема с 3D-сценой, интерфейсом или расчётом потоков.
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести
+      description: Укажите режим и последовательность действий.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Ожидаемый и фактический результат
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Браузер и операционная система
+      placeholder: Chrome 158, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Скриншот или дополнительные сведения
+      description: При необходимости добавьте скриншот, текст ошибки или версию BuildLab.

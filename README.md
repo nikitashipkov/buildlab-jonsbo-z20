@@ -1,10 +1,15 @@
 # BuildLab — JONSBO Z20
 
+[![Проверки BuildLab](https://github.com/nikitashipkov/buildlab-jonsbo-z20/actions/workflows/site.yml/badge.svg?branch=main)](https://github.com/nikitashipkov/buildlab-jonsbo-z20/actions/workflows/site.yml)
+[Открыть демо](https://jonsbo-z20-gre-71a8.considerateraccoon.chatgpt.site) · [Лицензия MIT](LICENSE) · [Релизы](https://github.com/nikitashipkov/buildlab-jonsbo-z20/releases) · [Сообщить об ошибке](https://github.com/nikitashipkov/buildlab-jonsbo-z20/issues/new/choose)
+
 Интерактивная 3D-модель ПК в корпусе **JONSBO Z20 White** формата Micro-ATX. В браузере можно осмотреть сборку, разобрать её по шагам и сравнить варианты установки вентиляторов.
+
+![Интерфейс BuildLab с моделью JONSBO Z20 White и списком комплектующих](docs/buildlab-preview.jpg)
 
 ## Локальный запуск
 
-Из корня репозитория запустите HTTP-сервер с корнем в `dist/`. Для команды ниже понадобится Node.js с npm.
+Скачайте ZIP из релиза или клонируйте репозиторий. Из корня распакованного архива или репозитория запустите HTTP-сервер с корнем в `dist/`. Для команды ниже понадобится Node.js с npm.
 
 ```sh
 npx --yes serve@14.2.5 dist -l 4173
@@ -40,9 +45,17 @@ npx --yes serve@14.2.5 dist -l 4173
 - При пуше тега вида `v1.0.0` workflow повторяет проверку и прикладывает проверенный ZIP к GitHub Release.
 - Dependabot еженедельно проверяет обновления GitHub Actions и Playwright.
 
-Для запуска проверок на компьютере понадобятся Node.js, npm и Google Chrome.
+Для запуска проверок из клона репозитория понадобятся Node.js, npm и Google Chrome.
 
 ```sh
 npm ci
 npm test
 ```
+
+## Участие в проекте
+
+Как предложить изменение и подготовить pull request, описано в [CONTRIBUTING.md](CONTRIBUTING.md). Основные изменения перечислены в [истории версий](CHANGELOG.md).
+
+## Лицензия
+
+BuildLab распространяется по [MIT](LICENSE). Тексты лицензий Three.js, Lucide, Feather и встроенных шрифтов собраны в [LICENSES](LICENSES/README.md).

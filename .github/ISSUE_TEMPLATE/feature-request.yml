@@ -1,0 +1,18 @@
+name: Предложение по проекту
+description: Идея для модели, интерфейса или визуализации воздушных потоков.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Сценарий использования
+      description: Что вы хотите сделать в BuildLab и чего для этого не хватает?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Предлагаемое изменение
+      description: Опишите идею. Если речь о геометрии, приложите размеры или ссылку на чертёж.
+    validations:
+      required: true
