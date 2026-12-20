@@ -212,7 +212,7 @@ test('report deep link loads measured results and exports them on mobile', async
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:376,height:820});
-  await page.goto(address+'?v=0.4.1#report');
+  await page.goto(address+'?v=0.5.0#report');
   await expect(page.locator('#reportSheet')).toBeVisible();
   await expect(page.locator('#reportNumbers b')).toHaveCount(4);
   await expect(page.locator('#findings')).toContainText('Пик воздуха');
@@ -222,5 +222,53 @@ test('report deep link loads measured results and exports them on mobile', async
   await expect(page.locator('#reportSheet')).toBeHidden();
   await page.locator('#openReport').press('Enter');
   await expect(page.locator('#reportSheet')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('listening is opt-in and solo Fan Stop silences the generated signal', async ({page}) => {
+  test.setTimeout(150000);
+  const errors = [];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{
+    const Native=window.AudioContext;
+    window.AudioContext=class extends Native {
+      constructor(...args){
+        super(...args);
+        window.testAudio=this;
+      }
+      createDynamicsCompressor(){
+        const limiter=super.createDynamicsCompressor();
+        const analyzer=this.createAnalyser();
+        limiter.connect(analyzer);
+        window.signal=()=>{
+          const data=new Float32Array(analyzer.fftSize);
+          analyzer.getFloatTimeDomainData(data);
+          return Math.sqrt(data.reduce((s,n)=>s+n*n,0)/data.length);
+        };
+        return limiter;
+      }
+    };
+  });
+  await page.setViewportSize({width:376,height:820});
+  await page.goto(address);
+  await page.locator('#air').press('Enter');
+  expect(await page.evaluate(()=>!!window.testAudio)).toBe(false);
+  await page.locator('#soundToggle').press('Enter');
+  await expect(page.locator('#soundPanel')).toBeVisible();
+  await page.locator('#soundSolo').selectOption('0');
+  await expect.poll(()=>page.evaluate(()=>window.signal())).toBeGreaterThan(.0001);
+  await page.locator('#soundClose').press('Enter');
+  await page.locator('[data-pane=fans]').press('Enter');
+  await page.locator('#speed').press('Home');
+  await expect.poll(()=>page.evaluate(()=>window.signal())).toBeLessThan(.00001);
+  await page.locator('#soundEdit').press('Enter');
+  await page.locator('#soundPanel summary').click();
+  await page.locator('#soundB').press('Enter');
+  await expect.poll(()=>page.evaluate(()=>window.signal())).toBeGreaterThan(.0001);
+  await page.locator('#soundA').press('Enter');
+  await expect.poll(()=>page.evaluate(()=>window.signal())).toBeLessThan(.00001);
+  await page.locator('#soundClose').press('Enter');
+  await page.locator('#build').press('Enter');
+  await expect.poll(()=>page.evaluate(()=>window.testAudio.state)).toBe('closed');
   expect(errors).toEqual([]);
 });

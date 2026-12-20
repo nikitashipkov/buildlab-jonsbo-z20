@@ -6055,6 +6055,7 @@ cd.addEventListener('pointerup',e=>{
  if(part>=0)Bf(6+part)
 })
 function mode(wind){
+ if(!wind)lab.stopSound?.()
  lab.wind=wind;document.body.classList.toggle('wind',wind)
  id('#build').classList.toggle('active',!wind);id('#air').classList.toggle('active',wind)
  id('#flow').hidden=id('#legend').hidden=!wind
@@ -6229,7 +6230,7 @@ function thermal(){
 }
 climateControls()
 
-import {createBench} from './bench.js?v=0.4.1'
+import {createBench} from './bench.js?v=0.5.0'
 function controls(){
  for(const [f,i] of [2,1,6,0,5].entries()){
   Ld.fans[f].rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
@@ -6241,7 +6242,9 @@ for(let k=0;k<3;k++){
  const tag=document.createElement('span')
  tag.className='badge';tag.id='badge'+k;cd.append(tag)
 }
-const benchUI=createBench({lab,climate,calculate,refresh:controls,project:pos=>{
+const benchUI=createBench({lab,climate,calculate,refresh:controls,
+ camera:()=>[Math.sin(Nf[0])*Math.cos(Nf[1]),Math.sin(Nf[1]),Math.cos(Nf[0])*Math.cos(Nf[1])],
+ project:pos=>{
  const p=new K(...pos).project(od)
  return [50*(1+p.x),50*(1-p.y)]
 }})
@@ -6261,7 +6264,7 @@ function calculate(background=false){
  paintFlow()
  lab.timer=setTimeout(()=>{
   if(!lab.wind)return
-  let worker=lab.worker=new Worker('./flow.js?v=0.4.1')
+  let worker=lab.worker=new Worker('./flow.js?v=0.5.0')
   worker.onerror=()=>{lab.pending=false;id('#reportMeta').textContent=id('#status').textContent='Не удалось рассчитать поток. Обновите страницу.'}
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return

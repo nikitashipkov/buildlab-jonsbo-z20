@@ -456,3 +456,27 @@ body.wind:not(.recording)[data-layout=book] main{grid-template-rows:minmax(0,1fr
  body[data-layout=normal] header{position:sticky;top:0;z-index:10;background:#fff}
  body[data-layout=normal] #flow #jump{top:var(--bar)}
 }
+#soundBar{display:flex;align-items:center;gap:3px}
+#bench #soundBar button{display:flex;align-items:center;gap:4px;padding:4px 8px;min-height:30px;font:700 12px Manrope;border-radius:8px}
+#soundToggle svg{width:16px;height:16px}
+#soundToggle[aria-pressed=false] .playing,#soundToggle[aria-pressed=true] .muted{display:none}
+#bench #soundToggle[aria-pressed=true]{background:#86e5db;border-color:#86e5db;color:#11283a}
+#soundPanel{position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin:0 auto;width:min(356px,95vw);max-height:76dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #476178;background:#112437;color:#ebf4ff;padding:14px 18px;border-radius:18px;box-shadow:0 12px 60px #03112265;font-size:13px}
+#soundPanel .soundLine,#soundPanel label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#soundPanel strong{font-size:17px;letter-spacing:-.4px}
+#soundPanel label{font:600 13px Manrope;color:#e3edf6;letter-spacing:0;text-transform:none;margin-top:8px}
+#soundPanel output{color:#86e5db}
+#soundPanel input{accent-color:#86e5db;min-height:30px}
+#soundPanel select,#soundPanel button{background:#243d53;color:#f0f7ff;border:1px solid #415b70;border-radius:9px;min-height:36px;font:600 13px Manrope;padding:6px 10px}
+#soundPanel button[aria-pressed=true]{background:#86e5db;color:#112437}
+#soundPanel select,#soundPanel #capture{width:100%;margin-top:8px}
+#soundPanel #sourceInfo,#soundPanel p{color:#bbcedf;font-size:12px;margin:8px 0 0;line-height:1.45}
+#soundPanel details{border-color:#385065;padding:0 0 5px;margin-top:12px}
+#soundPanel summary{padding:10px 0}
+#soundPanel .soundLine button:not(#soundClose){flex:1}
+body.wind:is([data-layout=book],[data-layout=normal]) #bench{padding-block:7px}
+@media(min-width:981px){#soundPanel{left:16px;right:auto;bottom:110px}}
+@media(max-width:980px){#soundPanel{bottom:auto;top:10px}}
+@media(max-width:375px){#bench #soundBar button{font-size:10px;padding:4px}#bench .readouts{gap:2px}}
+body[data-layout=book] #soundPanel{inset:calc(var(--bar) + 10px) 0 auto 50%;width:min(360px,calc(50vw - 24px));max-height:calc(100dvh - var(--bar) - 24px)}
+body[data-layout=table] #soundPanel{inset:calc(50dvh + 8px) 0 auto 50%;width:min(360px,calc(50vw - 24px));max-height:calc(50dvh - 16px)}

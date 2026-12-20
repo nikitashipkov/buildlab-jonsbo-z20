@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="./model.js?v=0.4.1"></script>
-  <link rel="stylesheet" crossorigin href="./fonts.css?v=0.4.1">
-<link rel="stylesheet" href="./studio.css?v=0.4.1"></head>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="./model.js?v=0.5.0"></script>
+  <link rel="stylesheet" crossorigin href="./fonts.css?v=0.5.0">
+<link rel="stylesheet" href="./studio.css?v=0.5.0"></head>
 <body>
 <header><svg viewBox="0 0 36 32" width="34" fill="currentColor" aria-hidden="true"><path d="M0 9 17 0l17 9-17 9zM0 13l17 9 17-9v7l-17 9L0 20z"/></svg><strong>Build<span>Lab</span></strong><div class="sep"></div><div class="tabs"><button class="active" id="build"><i data-lucide="box"></i>Сборка</button><button id="air"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/></svg><span>Потоки</span><small>Потоки</small></button><button id="openReport" aria-haspopup="dialog">Отчёт</button></div><button id="measure" title="Размеры"><i data-lucide="ruler"></i><b>Размеры</b></button><button id="help" title="Управление"><i data-lucide="mouse"></i><b>Управление</b></button><button id="full" title="На весь экран"><i data-lucide="maximize"></i></button><select id="layoutMode" aria-label="Раскладка экрана"><option value="auto">Авто</option><option value="book">Книга</option><option value="table">Сгиб поперёк</option><option value="normal">Обычная</option></select></header>
 <main><section><div class="title"><label>Micro-ATX &nbsp; / &nbsp; White</label><h1>JONSBO <span>Z20</span></h1></div>
@@ -28,7 +28,7 @@
   <select id="scenario" aria-label="Сценарий нагрузки"><option value="-1" disabled>Своя нагрузка</option><option value="0">Простой</option><option value="1">Браузер</option><option value="2">Игры</option><option value="3">Рендеринг</option><option value="4">Стресс-тест</option></select>
   <button id="expandLab" title="На весь экран" aria-label="На весь экран">⛶</button>
  </div>
- <div class="readouts"><span id="watts"></span><span id="noise"></span></div>
+ <div class="readouts"><span id="watts"></span><div id="soundBar"><button id="soundToggle" aria-pressed="false" aria-label="Звук вентиляторов"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="muted" d="m16 9 6 6m0-6-6 6"/><path class="playing" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>Звук</span></button><button id="soundEdit" aria-label="Параметры звука" hidden>⌃</button></div><span id="noise"></span></div>
  <canvas id="trace" width="1000" height="140" aria-label="Температуры и обороты с начала испытания"></canvas>
  <div class="readouts"><div><b>CPU</b> · <b>GPU</b> · <b>СЖО</b></div><span id="traceTitle"></span></div>
 </div>
@@ -138,4 +138,19 @@
   </div>
   <button id="saveReport" disabled>Скачать отчёт в TXT</button>
  </div>
-</dialog></body></html>
+</dialog><div id="soundPanel" popover="auto" aria-label="Звук охлаждения">
+ <div class="soundLine"><strong>Звук охлаждения</strong><button id="soundClose" aria-label="Скрыть настройки звука">✕</button></div>
+ <label for="soundLevel">Громкость <output id="levelLabel">30 %</output></label>
+ <input id="soundLevel" type="range" min="0" max="100" value="30">
+ <label for="soundDistance">Расстояние <output id="rangeLabel">1 м</output></label>
+ <input id="soundDistance" type="range" min="0.2" max="3" step="0.1" value="1">
+ <select id="soundSolo" aria-label="Источник звука"><option value="-1">Все вентиляторы и помпа</option></select>
+ <div id="sourceInfo"></div>
+ <details><summary>Сравнить на слух</summary>
+  <div class="soundLine"><button id="soundA" aria-pressed="true">A · Сейчас</button><button id="soundB" aria-pressed="false">B · Сравнение</button></div>
+  <select id="soundProfiles" aria-label="Профиль B"></select>
+  <button id="capture">Запомнить как B</button>
+ </details>
+ <p>Синтез звука для сравнения. Громкость воспроизведения не соответствует показаниям дБА.</p>
+</div>
+</body></html>

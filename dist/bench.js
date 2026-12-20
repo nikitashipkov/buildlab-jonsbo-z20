@@ -1,5 +1,6 @@
+import { setupListening } from './sound.js?v=0.5.0'
 // Fan indices follow the original five groups, then the second and third rotors.
-export function createBench({lab,climate,calculate,refresh,project}) {
+export function createBench({lab,climate,calculate,refresh,project,camera}) {
  const el=s=>document.querySelector(s)
  const names=['Дно · задний','Крыша · задний','Задняя стенка','GPU · задний','Блок питания','Дно · передний','Крыша · передний','GPU · центр','GPU · передний']
  const order=[0,5,1,6,2,3,7,8,4]
@@ -10,6 +11,7 @@ export function createBench({lab,climate,calculate,refresh,project}) {
  const profiles=()=>{
   try{return JSON.parse(localStorage.getItem('buildlab.profiles.v1')||'{}')}catch{return {}}
  }
+ setupListening({lab,climate,names,profiles,camera})
  const current=()=>+el('#rotor').value
  const num=v=>v.toFixed(1)
  const run=el('#run')
@@ -261,7 +263,7 @@ function createMaintenance({lab,climate,calculate,apply}){
    queue.push({rpm,sign,mesh,title:speed+' об/мин · сзади '+(rear===1?'вдув':'выдув')+' · '+size+' мкм'})
   }
   el('#searchRig').textContent='Стоп'
-  worker=new Worker('./flow.js?v=0.4.1')
+  worker=new Worker('./flow.js?v=0.5.0')
   function next(){
    el('#progressRig').textContent='Проверено '+results.length+' / '+queue.length+' · Дно на вдув, крыша на выдув. Сетка на вдуве снизу и сзади. Нажмите вариант для ручного режима корпусных вентиляторов.'
    if(results.length===queue.length){stop();show();return}
@@ -356,7 +358,7 @@ function engineeringPanel(lab,climate,calculate){
   if(climate.mesh[0])jobs.push(['Без нижней сетки',{mesh:[0,...climate.mesh.slice(1)],quick:true}])
   if([0,5].some(i=>lab.rpm[i]<1800))jobs.push(['Дно +300 об/мин (до 1800)',{rpm:lab.rpm.map((r,i)=>[0,5].includes(i)?Math.min(1800,r+300):r),quick:true}])
   const values=[]
-  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.4.1')
+  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.5.0')
   function next(){
    output.textContent='Проверено '+values.length+' / '+jobs.length
    if(values.length<jobs.length){worker.postMessage({...base,...jobs[values.length][1]});return}
