@@ -26,7 +26,7 @@ test.beforeAll(async () => {
   }
 
   server = createServer((request, response) => {
-    const asset = assets.get(request.url === basePath ? `${basePath}index.html` : request.url);
+    const asset = assets.get(request.url.split('?')[0] === basePath ? `${basePath}index.html` : request.url.split('?')[0]);
     if (!asset) {
       response.writeHead(404).end();
       return;
@@ -69,7 +69,7 @@ test('calculates intake and exhaust in the airflow view', async ({ page }) => {
     page.waitForEvent('worker'),
     page.locator('#air').press('Enter'),
   ]);
-  expect(worker.url()).toBe(`${address}flow.js`);
+  expect(worker.url().split('?')[0]).toBe(`${address}flow.js`);
   await expect(page.locator('#inlet')).toHaveText(/\d+\.\d м³\/ч/);
   await expect(page.locator('#outlet')).toHaveText(/\d+\.\d м³\/ч/);
 });
@@ -110,6 +110,7 @@ test('bench records warmup, switches loads and restores independent fan settings
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(address);
   await page.locator('#air').press('Enter');
+  await page.locator('[data-pane=fans]').press('Enter');
   await expect(page.locator('#rotor option')).toHaveCount(9);
   await page.locator('#scenario').selectOption('4');
   await expect(page.locator('#watts')).toContainText('160 Вт');
@@ -133,6 +134,7 @@ test('bench records warmup, switches loads and restores independent fan settings
   await expect(page.locator('#actual')).toHaveText('0 об/мин');
   await page.reload();
   await page.locator('#air').press('Enter');
+  await page.locator('[data-pane=fans]').press('Enter');
   await page.locator('#rigs summary').click();
   await page.locator('#saved').selectOption('Стенд');
   await page.locator('#applyRig').click();
@@ -204,4 +206,21 @@ test('refinement and external discharge respect the selected boundaries', () => 
   const off = solve({...input,rpm:Array(9).fill(0)});
   expect(off.outside.jets).toHaveLength(0);
   expect(off.outside.wall).toBe(25);
+});
+
+test('report deep link loads measured results and exports them on mobile', async ({page}) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setViewportSize({width:376,height:820});
+  await page.goto(address+'?v=0.4.1#report');
+  await expect(page.locator('#reportSheet')).toBeVisible();
+  await expect(page.locator('#reportNumbers b')).toHaveCount(4);
+  await expect(page.locator('#findings')).toContainText('Пик воздуха');
+  const [file] = await Promise.all([page.waitForEvent('download'),page.locator('#saveReport').press('Enter')]);
+  expect(await readFile(await file.path(),'utf8')).toContain('CPU / GPU:');
+  await page.locator('#closeReport').press('Enter');
+  await expect(page.locator('#reportSheet')).toBeHidden();
+  await page.locator('#openReport').press('Enter');
+  await expect(page.locator('#reportSheet')).toBeVisible();
+  expect(errors).toEqual([]);
 });

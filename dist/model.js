@@ -6229,7 +6229,7 @@ function thermal(){
 }
 climateControls()
 
-import {createBench} from './bench.js'
+import {createBench} from './bench.js?v=0.4.1'
 function controls(){
  for(const [f,i] of [2,1,6,0,5].entries()){
   Ld.fans[f].rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
@@ -6261,8 +6261,8 @@ function calculate(background=false){
  paintFlow()
  lab.timer=setTimeout(()=>{
   if(!lab.wind)return
-  let worker=lab.worker=new Worker('./flow.js')
-  worker.onerror=()=>id('#status').textContent='Ошибка расчёта. Попробуйте сбросить настройки.'
+  let worker=lab.worker=new Worker('./flow.js?v=0.4.1')
+  worker.onerror=()=>{lab.pending=false;id('#reportMeta').textContent=id('#status').textContent='Не удалось рассчитать поток. Обновите страницу.'}
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return
    worker.terminate();lab.field=f;lab.pending=false;thermal()
@@ -6401,10 +6401,28 @@ function setupStudio(){
   lab.coolant=!lab.coolant
   id('#liquid').setAttribute('aria-pressed',String(lab.coolant));paintFlow()
  }
+
+ const sheet=id('#reportSheet')
+ function openReport(){
+  if(!lab.wind)mode(true)
+  if(!sheet.open)sheet.showModal()
+  sheet.scrollTop=0
+ }
+ id('#openReport').onclick=id('#showSummary').onclick=openReport
+ id('#closeReport').onclick=()=>sheet.close()
+ sheet.addEventListener('close',()=>{
+  if(location.hash==='#report')history.replaceState(null,'',location.pathname+location.search)
+ })
+ window.addEventListener('hashchange',()=>{if(location.hash==='#report')openReport()})
+ if(location.hash==='#report')requestAnimationFrame(openReport)
  for(const button of document.querySelectorAll('#jump button'))button.onclick=()=>{
-  const target=id(button.dataset.to)
-  if(target.tagName==='DETAILS')target.open=true
-  target.scrollIntoView({block:'start'})
+  for(const item of document.querySelectorAll('#jump button'))item.setAttribute('aria-pressed',String(item===button))
+  for(const pane of document.querySelectorAll('.labPane'))pane.hidden=pane.id!==button.dataset.pane
+  id('aside').scrollTop=0
+ }
+ id('#moreTools').onclick=()=>{
+  const active=id('#studioTools').classList.toggle('expanded')
+  id('#moreTools').setAttribute('aria-expanded',String(active))
  }
  id('#snapshot').onclick=()=>{
   const image=document.createElement('canvas'),source=sd.domElement

@@ -108,6 +108,7 @@ export function createBench({lab,climate,calculate,refresh,project}) {
   if(lab.open!==p.open)el('#glass').click();else calculate()
  }
  function draw(){
+  document.body.classList.toggle('recording',!!live)
   const i=current(),v=live||target
   el('#clock').textContent=Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
   el('#actual').textContent=lab.rpm[i]+' об/мин'
@@ -260,7 +261,7 @@ function createMaintenance({lab,climate,calculate,apply}){
    queue.push({rpm,sign,mesh,title:speed+' об/мин · сзади '+(rear===1?'вдув':'выдув')+' · '+size+' мкм'})
   }
   el('#searchRig').textContent='Стоп'
-  worker=new Worker('./flow.js')
+  worker=new Worker('./flow.js?v=0.4.1')
   function next(){
    el('#progressRig').textContent='Проверено '+results.length+' / '+queue.length+' · Дно на вдув, крыша на выдув. Сетка на вдуве снизу и сзади. Нажмите вариант для ручного режима корпусных вентиляторов.'
    if(results.length===queue.length){stop();show();return}
@@ -312,7 +313,7 @@ function engineeringPanel(lab,climate,calculate){
  const text=el('#findings'),compare=el('#comparePhysics'),output=el('#comparisonPhysics')
  let signature='',worker
  const fixed=x=>x.toFixed(1),signed=x=>(x>0?'+':'')+fixed(x)
- function stop(){worker?.terminate();worker=null;compare.textContent='Сравнить сетки и варианты'}
+ function stop(){worker?.terminate();worker=null;compare.textContent='Сравнить варианты охлаждения'}
  for(const b of document.querySelectorAll('[data-grid]'))b.onclick=()=>{
   climate.env.fine=!!Number(b.dataset.grid);calculate()
  }
@@ -323,6 +324,9 @@ function engineeringPanel(lab,climate,calculate){
   el('#saveReport').disabled=compare.disabled=!f||lab.pending
   el('#gridTime').textContent=f?f.grid.join('×')+' · '+f.ms+' мс':'Расчёт…'
   text.replaceChildren();el('#surfaceTemps').replaceChildren()
+  el('#reportNumbers').replaceChildren()
+  el('#reportMeta').textContent=f?'После прогрева · '+climate.load[0]+' °C в комнате · '+climate.load[1]+' / '+climate.load[2]+' Вт CPU / GPU':'Рассчитываем поток и температуры…'
+  if(f)el('#reportNumbers').innerHTML=['CPU','GPU','Приток','Индекс пыли'].map((name,i)=>'<div>'+name+'<b>'+fixed([...f.chips,f.inlet,f.dust][i])+[' °C',' °C',' м³/ч',''][i]+'</b></div>').join('')
   if(!f)return
   const {wall,desk}=f.outside
   el('#surfaceTemps').innerHTML='<span>Стена <b>'+fixed(wall)+'°</b></span><span>Стол <b>'+fixed(desk)+'°</b></span>'
@@ -352,7 +356,7 @@ function engineeringPanel(lab,climate,calculate){
   if(climate.mesh[0])jobs.push(['Без нижней сетки',{mesh:[0,...climate.mesh.slice(1)],quick:true}])
   if([0,5].some(i=>lab.rpm[i]<1800))jobs.push(['Дно +300 об/мин (до 1800)',{rpm:lab.rpm.map((r,i)=>[0,5].includes(i)?Math.min(1800,r+300):r),quick:true}])
   const values=[]
-  compare.textContent='Остановить';worker=new Worker('./flow.js')
+  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.4.1')
   function next(){
    output.textContent='Проверено '+values.length+' / '+jobs.length
    if(values.length<jobs.length){worker.postMessage({...base,...jobs[values.length][1]});return}
