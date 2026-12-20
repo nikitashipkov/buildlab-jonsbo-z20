@@ -4765,8 +4765,7 @@ function foldedShell(){
  yd(new La(profile,{depth:1.1,bevelEnabled:false,curveSegments:56}),black,41.9,0,0,box).rotation.y=ud
  const fan=new an();box.add(fan);fan.position.x=30;fan.rotation.y=ud
  af(fan,7,56,dd(0x3e4148,{metalness:.11,roughness:.35}))
- // The PSU rotor is outside the simulated fan groups.
- rotating.pop()
+
  bd(0,0,0,19,18,Q,fan)
  xd(0,0,0,57,1,hd,fan)
  for(let z of [-63,63])$(42.98,0,z,.04,122,.45,pd,0,box)
@@ -5673,10 +5672,10 @@ function prepareLab(){
  const overlay=document.createElement('canvas')
  overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
  cd.append(overlay)
- lab={overlay,open:false,wind:false,spread:false,orig:new Map,obstacles:[],rpm:[1000,1200,900,1100],sign:[1,1,-1,1],particles:[]}
+ lab={overlay,open:false,wind:false,spread:false,orig:new Map,obstacles:[],rpm:[1000,1200,900,1100,900],sign:[1,1,-1,1,-1],particles:[]}
  for(let [key,items] of Object.entries(Ld))for(let item of items){
   lab.orig.set(item,item.position.clone())
-  if(['psu','board','ram','cpu'].includes(key)&&!item.isSprite){
+  if(['board','ram','cpu'].includes(key)&&!item.isSprite){
    const {min,max}=gf(item)
    if((max.x-min.x)*(max.y-min.y)*(max.z-min.z)>1500){
     let expand=(a,b)=>Math.max(0,(8.1-b+a)/2)
@@ -6087,10 +6086,15 @@ function thermal(){
  const f=lab.field,[room,cpu,gpu]=climate.load
  const button=id('#baseline')
  button.disabled=!f&&!reference
+ id('#psuRate').textContent=f?f.psu.toFixed(1)+' м³/ч':'…'
+ id('#psuPath').textContent=f&&f.psu<-.05?'Сверху → вперёд':f&&Math.abs(f.psu)<.05?'Нет потока':'Спереди → вверх'
  const values=[]
  if(f){
   const exhaust=lab.sign[1]>0
-  const rise=(gpu+25+cpu*(exhaust?.12:1))/(4+f.inlet/3)
+  // Separate the supply's direct bypass from the main cooling flow.
+  const bypass=Math.max(0,Math.min(f.psu,f.frontSupply))
+  const waste=(cpu+gpu+25)/9
+  const rise=(gpu+25+cpu*(exhaust?.12:1)+waste/(1+bypass/4))/(4+(f.inlet-bypass)/3)
   values.push(room+(exhaust?rise:rise*.15)+cpu*(.21+9/(32+f.roof)),
    room+rise/(1+f.bottom/90)+gpu*(.085+120/(500+lab.rpm[3])),f.dust)
  }
@@ -6105,7 +6109,7 @@ function thermal(){
 climateControls()
 function controls(){
  let box=id('#settings');box.replaceChildren()
- ;['Снизу × 2','Сверху × 2','Сзади','Видеокарта × 3'].forEach((name,i)=>{
+ ;['Снизу × 2','Сверху × 2','Сзади','Видеокарта × 3','Блок питания'].forEach((name,i)=>{
   let wrap=document.createElement('div')
   wrap.innerHTML='<div class="row"><b>'+name+'</b>'+(i<3?'<button></button>':'')+'<output></output></div><input type="range" min="0" step="50" max="'+(i===3?2400:1800)+'" aria-label="'+name+' · об/мин">'
   let slider=wrap.querySelector('input'),out=wrap.querySelector('output'),btn=wrap.querySelector('button')
@@ -6127,7 +6131,7 @@ function controls(){
 controls()
 id('#defaults').onclick=()=>{
  climate.mesh=[200,0,0,0];climate.load=[23,95,260];reference=null;climateControls()
- lab.rpm=[1000,1200,900,1100];lab.sign=[1,1,-1,1];controls()
+ lab.rpm=[1000,1200,900,1100,900];lab.sign=[1,1,-1,1,-1];controls()
  if(lab.open)id('#glass').click();else calculate()
 }
 id('#pause').onclick=()=>{lab.paused=!lab.paused;id('#pause').textContent=lab.paused?'Продолжить':'Пауза'}
@@ -6200,7 +6204,7 @@ function animate(now){
  if(!lab.wind||lab.paused||now-lastTime<31)return
  let dt=Math.min(.06,(now-lastTime)/1000);lastTime=now
  for(let i=0;i<rotating.length;i++){
-  let g=[2,1,1,0,0,3,3,3][i]
+  let g=[2,1,1,0,0,4,3,3,3][i]
   rotating[i].rotation.z+=dt*lab.rpm[g]*lab.sign[g]*.003
  }
  advance(dt)

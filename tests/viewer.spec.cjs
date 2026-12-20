@@ -72,3 +72,18 @@ test('calculates intake and exhaust in the airflow view', async ({ page }) => {
   await expect(page.locator('#inlet')).toHaveText(/\d+\.\d м³\/ч/);
   await expect(page.locator('#outlet')).toHaveText(/\d+\.\d м³\/ч/);
 });
+
+test('PSU drives airflow independently and responds to the front mesh', () => {
+  const solve = require('../dist/flow.js');
+  const run = (rpm, mesh = 0) => solve({
+    rpm: [0, 0, 0, 0, rpm], sign: [1, 1, -1, 1, -1], mesh: [0, 0, 0, mesh],
+  });
+  expect(run(0).psu).toBe(0);
+  const low = run(900);
+  const high = run(1800);
+  expect(low.psu).toBeGreaterThan(0);
+  expect(high.psu).toBeGreaterThan(low.psu);
+  expect(high.frontSupply).toBeGreaterThan(0);
+  expect(run(1800, 100).frontSupply).toBeLessThan(high.frontSupply);
+  expect(Math.abs(high.inlet - high.outlet)).toBeLessThan(0.02);
+});

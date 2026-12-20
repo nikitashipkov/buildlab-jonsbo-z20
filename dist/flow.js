@@ -3,7 +3,7 @@ function solve({rpm,sign,open,mesh=[],obstacles=[]}){
  const X=46,Y=37,Z=23,S=X*Y,N=S*Z,step=[1,X,S],h=[370/X,295/Y,186/Z]
  const solid=new Uint8Array(N),loss=new Float32Array(N),fans=new Int8Array(N).fill(-1)
  const p=new Float64Array(N+1),g=new Float64Array(N*6),target=new Int32Array(N*6).fill(N),b=new Float64Array(N),diag=new Float64Array(N)
- const centers=[[0,-170.5,19,25,57,2],[1,-106,105,22,57,1],[1,14,105,22,57,1],[1,-94,-130,19,57,0],[1,26,-130,19,57,0],[1,-121,-85,12,50,3],[1,-17,-85,12,45,3],[1,87,-85,12,50,3]]
+ const centers=[[0,-170.5,19,25,57,2],[1,-106,105,22,57,1],[1,14,105,22,57,1],[1,-94,-130,19,57,0],[1,26,-130,19,57,0],[1,-121,-85,12,50,3],[1,-17,-85,12,45,3],[1,87,-85,12,50,3],[0,167,46,0,56,4]]
  // Face order: rear, front, bottom, roof, fixed wall, glass.
  const aperture=[mesh[2],mesh[3],mesh[0],mesh[1],0,0]
  const resistance=aperture.map(a=>a?((1+80/a)**2-1)*3:0)
@@ -15,6 +15,14 @@ function solve({rpm,sign,open,mesh=[],obstacles=[]}){
     x>=-178&&x<144&&y>=-52&&y<=-41&&z>=-55&&z<=80)solid[a]=1
   if(x>=-178&&x<144&&y>=-76&&y< -52&&z>=-55&&z<=80)loss[a]=1.3
   if(x<90&&x> -182&&y>=118.5&&Math.abs(z-22)<61)loss[a]=2
+  // Vertical ATX supply: front intake and a perforated top outlet.
+  // The outermost x layer represents the narrow gap at the front panel.
+  if(x>90&&x<180&&y>-28&&y<120&&Math.abs(z)<79){
+   const radius=Math.hypot(y-46,z)
+   const outlet=x>102&&x<170&&Math.abs(z)<64
+   if(x<99||y< -20||Math.abs(z)>71||(y>110&&!outlet)||(x>158&&radius>56))solid[a]=1
+   loss[a]=y>110?3:x<158?1.2:.35
+  }
   for(let n=0;n<centers.length;n++){
    const [axis,cx,cy,cz,r]=centers[n],d=axis?y-cy:x-cx,w=axis?x-cx:y-cy
    if(Math.abs(d)>(n<5?12.5:8)||Math.abs(w)>r+5||Math.abs(z-cz)>r+5)continue
@@ -39,7 +47,7 @@ function solve({rpm,sign,open,mesh=[],obstacles=[]}){
     target[m]=q
     let R=.24+(loss[a]+loss[q])*.5,n=fans[positive?a:q]
     if(n>=0&&centers[n][0]===l){
-     let group=centers[n][5],ratio=rpm[group]/1800,dp=(group===3?10:21.575)*ratio**2*sign[group]
+     let group=centers[n][5],ratio=(rpm[group]??0)/1800,dp=(group===4?16:group===3?10:21.575)*ratio**2*(group===4?-1:sign[group])
      R+=Math.max(1.7,ratio*(group===3?5:7.54))
      if(positive)drives[a*3+l]=dp
      b[a]+=(positive?-1:1)*dp*area/R
@@ -60,14 +68,16 @@ function solve({rpm,sign,open,mesh=[],obstacles=[]}){
   }
   if(err<1e-7)break
  }
- let dust=0,roof=0,bottom=0,faces=new Float32Array(6*N),inlet=0,outlet=0,vel=new Float32Array(N*3),peak=0,seeds=[]
+ let frontSupply=0,psu=0,dust=0,roof=0,bottom=0,faces=new Float32Array(6*N),inlet=0,outlet=0,vel=new Float32Array(N*3),peak=0,seeds=[]
  for(let a of cells){
   for(let d=0;d<6;d++){
    let m=6*a+d,q=target[m],l=d>>1,dir=d%2?1:-1
    let u=g[m]*64/(h[(l+1)%3]*h[(l+2)%3])*(p[a]-p[q]+(q===N?0:dir*drives[3*(dir===1?a:q)+l]))
+   if(d===1&&fans[a]===8)psu-=u*h[1]*h[2]*.0036
    faces[m]=dir*u;vel[3*a+l]+=dir*u*.5
    if(q===N){let flow=u*h[(l+1)%3]*h[(l+2)%3]*.0036;
-    if(d===3)roof+=Math.abs(flow)
+    if(d===1&&Math.hypot((Math.floor(a/X)%Y-18)*h[1]-46,(Math.floor(a/S)-11)*h[2])<56)frontSupply+=Math.max(0,-flow)
+    if(d===3&&a%X<34)roof+=Math.abs(flow)
     if(d===2)bottom-=Math.min(0,flow)
     if(flow<0){
      inlet-=flow
@@ -77,7 +87,7 @@ function solve({rpm,sign,open,mesh=[],obstacles=[]}){
   let speed=Math.hypot(vel[3*a],vel[3*a+1],vel[3*a+2]);peak=Math.max(peak,speed)
   if(speed>.04)seeds.push(a)
  }
- return {dust,roof,bottom,faces,vel,solid,seeds,peak,inlet,outlet,err}
+ return {frontSupply,psu,dust,roof,bottom,faces,vel,solid,seeds,peak,inlet,outlet,err}
 }
 if(typeof self!=='undefined')self.onmessage=e=>self.postMessage(solve(e.data))
 else module.exports=solve
