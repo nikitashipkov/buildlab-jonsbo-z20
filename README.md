@@ -1,7 +1,7 @@
 # BuildLab — JONSBO Z20
 
 [![Проверки BuildLab](https://github.com/nikitashipkov/buildlab-jonsbo-z20/actions/workflows/site.yml/badge.svg?branch=main)](https://github.com/nikitashipkov/buildlab-jonsbo-z20/actions/workflows/site.yml)
-[Открыть демо](https://jonsbo-z20-gre-71a8.considerateraccoon.chatgpt.site) · [Лицензия MIT](LICENSE) · [Релизы](https://github.com/nikitashipkov/buildlab-jonsbo-z20/releases) · [Сообщить об ошибке](https://github.com/nikitashipkov/buildlab-jonsbo-z20/issues/new/choose)
+[Открыть BuildLab](https://nikitashipkov.github.io/buildlab-jonsbo-z20/) · [Лицензия MIT](LICENSE) · [Релизы](https://github.com/nikitashipkov/buildlab-jonsbo-z20/releases) · [Сообщить об ошибке](https://github.com/nikitashipkov/buildlab-jonsbo-z20/issues/new/choose)
 
 Интерактивная 3D-модель ПК в корпусе **JONSBO Z20 White** формата Micro-ATX. В браузере можно осмотреть сборку, разобрать её по шагам и сравнить варианты установки вентиляторов.
 
@@ -23,6 +23,7 @@ npx --yes serve@14.2.5 dist -l 4173
 - Съёмное боковое стекло, настройка подсветки и осмотр креплений, кабелей и разъёмов.
 - Поэтапная разборка и обратная сборка с паузой и перемоткой.
 - Визуализация воздушных потоков с настройкой оборотов и направления вентиляторов.
+- Срезы температуры и давления, измерение в выбранной точке, трассировка дыма и оценка влияния фильтров на поток.
 - Размеры основных деталей и ссылки на документацию производителей в окне «Размеры».
 
 Модель воздушных потоков использует упрощённый расчёт для сравнения конфигураций. Размеры и монтажные зазоры стоит сверять с конкретной сборкой.
@@ -42,7 +43,7 @@ npx --yes serve@14.2.5 dist -l 4173
 
 - При пуше в `main`, pull request в `main` или ручном запуске workflow **BuildLab** проверяет JavaScript и запускает Chrome. Тесты проверяют загрузку 3D-сцены, старт разборки и расчёт воздушных потоков.
 - После успешной проверки в разделе **Artifacts** появляется `buildlab-site` с ZIP-архивом сайта. При падении браузерных тестов там доступны скриншоты и трассировка в `browser-diagnostics`.
-- При пуше тега вида `v1.0.0` workflow повторяет проверку и прикладывает проверенный ZIP к GitHub Release.
+- При пуше тега версии, например `v0.2.0`, workflow повторяет проверки, прикладывает ZIP к GitHub Release и публикует его сборку на GitHub Pages.
 - Dependabot еженедельно проверяет обновления GitHub Actions и Playwright.
 
 Для запуска проверок из клона репозитория понадобятся Node.js, npm и Google Chrome.

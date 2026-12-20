@@ -79,3 +79,36 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: gh release create "$RELEASE_TAG" buildlab-jonsbo-z20.zip --verify-tag --generate-notes
+
+  pages:
+    name: Deploy release to GitHub Pages
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: buildlab-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: buildlab-site
+
+      - name: Extract the tested site and license notices
+        run: |
+          unzip -q buildlab-jonsbo-z20.zip 'dist/*' LICENSE 'LICENSES/*' -d pages
+          mv pages/LICENSE pages/LICENSES pages/dist/
+
+      - name: Upload the site to GitHub Pages
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: pages/dist
+
+      - name: Deploy the release
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

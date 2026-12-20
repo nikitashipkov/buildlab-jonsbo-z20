@@ -5,6 +5,7 @@ const { createServer } = require('node:http');
 const { extname, join } = require('node:path');
 
 const site = join(__dirname, '../dist');
+const basePath = '/buildlab-jonsbo-z20/';
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -20,12 +21,12 @@ test.beforeAll(async () => {
   for (const file of files) {
     const type = contentTypes[extname(file.name)];
     if (file.isFile() && type) {
-      assets.set(`/${file.name}`, { type, body: await readFile(join(site, file.name)) });
+      assets.set(`${basePath}${file.name}`, { type, body: await readFile(join(site, file.name)) });
     }
   }
 
   server = createServer((request, response) => {
-    const asset = assets.get(request.url === '/' ? '/index.html' : request.url);
+    const asset = assets.get(request.url === basePath ? `${basePath}index.html` : request.url);
     if (!asset) {
       response.writeHead(404).end();
       return;
@@ -34,7 +35,7 @@ test.beforeAll(async () => {
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  address = `http://127.0.0.1:${server.address().port}/`;
+  address = `http://127.0.0.1:${server.address().port}${basePath}`;
 });
 
 test.afterAll(async () => {
