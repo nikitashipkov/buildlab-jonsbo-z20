@@ -6061,6 +6061,48 @@ function mode(wind){
  else{lab.worker?.terminate();lab.field=null;Lf()}
 }
 id('#air').onclick=()=>mode(true);id('#build').onclick=()=>mode(false)
+
+const climate={mesh:[200,0,0,0],load:[23,95,260]}
+let reference=null
+function climateControls(){
+ const panel=id('#filters')
+ panel.innerHTML='<div class="row"><b>Пылевые фильтры</b><button id="clearMesh">Снять все</button></div>'
+ id('#clearMesh').onclick=()=>{climate.mesh.fill(0);climateControls();calculate()}
+ const loads=id('#loads')
+ loads.querySelectorAll('label').forEach(el=>el.remove())
+ function range(parent,name,values,i,min,max,step,unit){
+  const el=document.createElement('label')
+  el.innerHTML='<span class="row">'+name+'<output></output></span><input type="range">'
+  const input=el.querySelector('input')
+  Object.assign(input,{min,max,step,value:values[i]})
+  input.setAttribute('aria-label',name)
+  function show(){el.querySelector('output').value=values[i]?values[i]+unit:'Без сетки'}
+  input.oninput=()=>{values[i]=+input.value;show();if(parent===loads)thermal();else calculate()}
+  show();parent.append(el)
+ }
+ ;['Дно','Крыша','Задняя стенка','Передняя стенка'].forEach((n,i)=>range(panel,n,climate.mesh,i,0,600,50,' мкм'))
+ ;['В комнате','Процессор','Видеокарта'].forEach((n,i)=>range(loads,n,climate.load,i,i?10:15,[35,200,450][i],i?5:1,i?' Вт':' °C'))
+}
+function thermal(){
+ const f=lab.field,[room,cpu,gpu]=climate.load
+ const button=id('#baseline')
+ button.disabled=!f&&!reference
+ const values=[]
+ if(f){
+  const exhaust=lab.sign[1]>0
+  const rise=(gpu+25+cpu*(exhaust?.12:1))/(4+f.inlet/3)
+  values.push(room+(exhaust?rise:rise*.15)+cpu*(.21+9/(32+f.roof)),
+   room+rise/(1+f.bottom/90)+gpu*(.085+120/(500+lab.rpm[3])),f.dust)
+ }
+ button.textContent=reference?'Убрать сравнение':'Запомнить для сравнения'
+ button.onclick=()=>{reference=reference?null:values;thermal()}
+ id('#thermal').innerHTML=['CPU','GPU','Пыль'].map((name,i)=>{
+  const v=values[i],delta=reference&&f?+(v-reference[i]).toFixed(1):0
+  const color=i===2?'#e7bb78':v>85?'#ff846c':v>65?'#ffc078':'#6ee4de'
+  return '<div style="--tone:'+color+'">'+name+'<b>'+(f?v.toFixed(1)+(i===2?'':'°'):'…')+'</b><div class="meter" style="--fill:'+Math.min(100,(v||0)/(i===2?2:1))+'%"></div>'+(reference&&f?'<small>Δ '+(delta>0?'+':'')+delta+'</small>':'')+'</div>'
+ }).join('')+'<small>Оценка · °C и индекс притока пыли</small>'
+}
+climateControls()
 function controls(){
  let box=id('#settings');box.replaceChildren()
  ;['Снизу × 2','Сверху × 2','Сзади','Видеокарта × 3'].forEach((name,i)=>{
@@ -6084,12 +6126,14 @@ function controls(){
 }
 controls()
 id('#defaults').onclick=()=>{
+ climate.mesh=[200,0,0,0];climate.load=[23,95,260];reference=null;climateControls()
  lab.rpm=[1000,1200,900,1100];lab.sign=[1,1,-1,1];controls()
  if(lab.open)id('#glass').click();else calculate()
 }
 id('#pause').onclick=()=>{lab.paused=!lab.paused;id('#pause').textContent=lab.paused?'Продолжить':'Пауза'}
 function calculate(){
  clearTimeout(lab.timer);lab.worker?.terminate();lab.field=null
+ thermal()
  id('#status').textContent='Расчёт поля давления…';id('#inlet').textContent=id('#outlet').textContent='…'
  paintFlow()
  lab.timer=setTimeout(()=>{
@@ -6098,7 +6142,7 @@ function calculate(){
   worker.onerror=()=>id('#status').textContent='Ошибка расчёта. Попробуйте сбросить настройки.'
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return
-   worker.terminate();lab.field=f
+   worker.terminate();lab.field=f;thermal()
    for(let k of ['inlet','outlet'])id('#'+k).textContent=f[k].toFixed(1)+' м³/ч'
    id('#status').textContent=f.peak?'Оценка на сетке ≈ 8 мм · '+(lab.open?'без стекла':'со стеклом'):'Все вентиляторы остановлены'
    lab.limit=Math.max(.1,Math.min(2,Math.ceil(f.peak*2)/2))
@@ -6107,7 +6151,7 @@ function calculate(){
    for(let j=0;j<12;j++)advance(.028)
    Lf()
   }
-  let {rpm,sign,open,obstacles}=lab;worker.postMessage({rpm,sign,open,obstacles})
+  let {rpm,sign,open,obstacles}=lab;worker.postMessage({mesh:climate.mesh,rpm,sign,open,obstacles})
  },130)
 }
 function advance(dt){
