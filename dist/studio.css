@@ -246,3 +246,111 @@ body.sequence nav{display:none}
 #maintenance #picks button{display:block;width:100%;margin:7px 0;text-align:left;line-height:1.6}
 #maintenance #picks b{display:block}
 #hwFile,#correction{margin:10px 0}
+
+/* Studio and folding displays */
+section,aside{container-type:inline-size}
+section{background:radial-gradient(ellipse at 42% 34%,#ffffff 0%,#e0e8ef 49%,#a4b3c2 100%)}
+body.wind section,body.evening section{background:radial-gradient(ellipse at 47% 42%,#40546a,#162331 68%,#0a1421);color:white}
+.evening .title label{color:#b4c7da}
+.evening #actions button{color:white;background:#162434;border-color:#536477}
+.evening nav,.evening .zoom{color:#172435}
+#layoutMode{display:none;margin-left:6px;max-width:118px;padding:8px;color:#304157;border:1px solid #d5dfe6;background:#f2f6fa;border-radius:8px;font:600 12px Manrope}
+#studioTools{position:absolute;display:flex;flex-direction:column;left:2.4%;top:43%;transform:translateY(-50%);padding:4px;border-radius:14px;background:#102234cb;box-shadow:0 6px 24px #08172730;border:1px solid #ffffff36;color:white}
+#studioTools button{width:39px;height:40px;border-radius:9px;font-size:11px}
+#studioTools #night{font-size:23px}
+#studioTools button:hover{background:#ffffff24}
+#studioTools button[aria-pressed=true]{color:#102a38;background:#8beae4}
+body:not(.wind) #liquid,.sequence #studioTools,.single #shellView{display:none}
+#jump{display:flex;gap:4px;background:white;padding:6px 0;position:sticky;top:0;z-index:3}
+#jump button{flex:1;background:#edf2f7;color:#314962;border-radius:8px;min-height:36px;font-size:12px}
+#jump button:hover,#jump button:focus{background:#d4edea;color:#065f59}
+#instruments,#filters,#maintenance,#settings{scroll-margin-top:54px}
+#flow #layers{grid-template-columns:repeat(5,auto);margin-top:5px}
+#layers button{min-height:40px}
+#flow .stats>div{background:#edf4f7;border-radius:10px;padding:10px;color:#436075}
+#flow .stats b{color:#12283a}
+#flow #settings{padding:10px 12px;background:#f0f5f8;border-radius:12px}
+#settings .row:first-child{margin-top:2px}
+#flow #maintenance summary,#flow summary{min-height:32px;line-height:32px}
+#flow input[type=range]{min-height:28px;touch-action:pan-y}
+#flow #jump,#flow #layers,#flow #thermal{font-variant-numeric:tabular-nums}
+#flow #thermal>div{background:linear-gradient(130deg,#20364a,#0d1826)}
+#trace,#profile{touch-action:pan-y}
+#bench{border-top:1px solid #3c5165}
+#bench .toolbar>*{min-height:34px}
+#bench #clock{display:flex;align-items:center}
+#bench #traceTitle{overflow-wrap:anywhere}
+#bench #scenario{max-width:40%}
+#legend{border-radius:8px;padding:7px 10px;background:#0a1726c9}
+@media(min-width:620px) and (max-width:1150px){
+ #layoutMode{display:block}
+ header{gap:4px;padding-inline:12px}
+ header b,.tabs svg{display:none}
+ .tabs{margin-left:18px;gap:12px}
+ header>button{padding:8px}
+}
+body:is([data-layout=book],[data-layout=table]) main{display:grid;min-height:0;height:calc(100dvh - var(--bar));overflow:hidden}
+body:is([data-layout=book],[data-layout=table]) section{height:auto;min-height:0;grid-area:1/1}
+body:is([data-layout=book],[data-layout=table]) aside{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:0 16px 36px}
+body[data-layout=book] main{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr)}
+body.wind[data-layout=book] main{grid-template-rows:minmax(0,1fr) 184px}
+body[data-layout=book] aside{grid-area:1/2/-1/3;border-left:8px solid #e8edf2;padding-left:18px}
+body.wind[data-layout=book] #bench{grid-area:2/1;padding:10px 12px}
+body[data-layout=table] main{grid-template-columns:1fr 1fr;grid-template-rows:calc(50dvh - var(--bar)) 50dvh}
+body[data-layout=table] main section{grid-area:1/1/2/3}
+body[data-layout=table] main aside{grid-area:2/1/3/3;border-top:8px solid #e8edf2}
+body.wind[data-layout=table] main aside{grid-area:2/2/3/3}
+body.wind[data-layout=table] #bench{grid-area:2/1;padding:16px 12px;height:100%;overflow:auto}
+body.wind[data-layout=table] #trace{height:clamp(80px,22dvh,190px)}
+body[data-layout=table] #scene{inset:1% 0 12%}
+body[data-layout=table] #studioTools{top:51%;left:3%;flex-direction:row}
+body[data-layout=table] nav{bottom:1%;padding:2px}
+body[data-layout=table] nav button{height:32px}
+body[data-layout=table] .title{top:4%}
+body[data-layout=table] h1{font-size:22px}
+body[data-layout=table] #legend{bottom:18%}
+@container (max-width:560px){
+ .title{top:14px;left:12px;gap:4px}
+ .title h1{font-size:clamp(17px,5.3cqw,26px)}
+ .title label{font-size:9px}
+ #actions{right:10px;top:12px;gap:4px}
+ #actions button{font-size:11px;padding:8px 7px;min-height:35px}
+ #actions svg,#glass:before,nav svg{display:none}
+ nav{width:96%;padding:3px;bottom:9px}
+ nav button{padding:0;flex:1;font-size:clamp(10px,2.9cqw,13px);height:36px}
+ #studioTools{top:62px;transform:none;flex-direction:row;left:12px;padding:2px;border-radius:10px}
+ #studioTools button{width:36px;height:34px}
+ .zoom{top:62px;right:10px;transform:none;display:flex;padding:2px}
+ .zoom button{height:34px;width:34px;border:none!important}
+ body.wind #scene,#scene{inset:16% 0 10%}
+ #legend{bottom:58px;left:10px;font-size:10px;width:114px}
+}
+@container (max-width:340px){
+ #flow #layers button{font-size:10px}
+ #jump button{font-size:11px}
+ #flow #thermal>div{padding:7px}
+ #flow #thermal b{font-size:16px}
+}
+@media(max-width:980px){
+ #bench .toolbar{gap:4px}
+ #bench button,#bench select{font-size:11px;padding:7px 5px}
+ #clock{margin:0;font-size:12px}
+ .readouts{font-size:10px;flex-wrap:wrap}
+}
+@media(max-width:619px){
+ body.wind section{height:58dvh;min-height:450px}
+ body.wind #bench{padding:10px 12px}
+ #flow #jump{margin-inline:-5px;padding-inline:5px}
+ #flow #jump button{min-height:40px}
+ aside{overflow:visible;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){
+ header strong{font-size:15px}
+ .tabs{gap:8px}
+ header>button{padding:5px}
+}
+body.evening:not(.wind) #actions button:not(.active):not([aria-pressed=true]){background:#1b2b3c;color:white;border-color:#688199}
+body[data-layout=table] #studioTools{top:43%}
+@media(min-width:620px) and (max-width:730px){header strong{display:none}.tabs{margin-left:3px}}
+@media(max-height:650px){body[data-layout=table] #legend{bottom:8%}body[data-layout=table] #studioTools{top:40%}}
+@media(max-width:619px){body.wind #legend{bottom:54px}}

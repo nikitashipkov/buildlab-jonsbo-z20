@@ -5292,7 +5292,7 @@ function socketTrim(){
  const cap=dd(0x9c9b9b,{metalness:.6})
  for(let i=0;i<4;i++)for(let j of [1,-1])$(j*3-46,34+j*22+i,-61,12,.44,.82,cap)
 }
-var ld=Math.PI,ud=ld/2,dd=(e,t={})=>new to({color:e,roughness:.47,metalness:.17,...t}),fd=dd(2633272),Q=dd(0x121314,{metalness:.07,roughness:.49}),pd=dd(0x383a3c,{metalness:.56,roughness:.4}),md=dd(0xbabbbc,{metalness:.79,roughness:.32}),hd=dd(0x1b1b1c,{metalness:.11,roughness:.53}),gd=new zr,_d=dd(2503492),vd=[];function yd(e,t,n,r,i,a=ad){let o=new Zr(e,t);return o.position.set(n,r,i),a.add(o),o}function $(e,t,n,r,i,a,o=fd,s=0,c){return yd(s?new $u(r,i,a,2,s):new xi(r,i,a),o,e,t,n,c)}function bd(e,t,n,r,i,a,o){let s=yd(new Si(r,r,i,48),a,e,t,n,o);return s.rotation.x=ud,s}function xd(e,t,n,r,i,a,o){return yd(new Ua(r,i,10,80),a,e,t,n,o)}function Sd(e,t,n){let r=document.createElement(`canvas`);r.width=e,r.height=t,n(r.getContext(`2d`),e,t);let i=new _i(r);return i.colorSpace=Ie,i.anisotropy=8,i}function Cd(e,t,n,r,i,a){return yd(new Ba(r,i),a,e,t,n)}function wd(e,t,n,r,i,a,o=`white`){return Cd(t,n,r,i,a,new zr({map:Sd(1024,144,t=>{t.font=`900 119px Arial`,t.fillStyle=o,t.textAlign=`center`,t.fillText(e,512,115,1e3)}),transparent:!0,depthWrite:!1}))}function Td(e){return Sd(256,256,t=>{let n=t.createRadialGradient(128,128,0,128,128,128);e.forEach(([e,t])=>n.addColorStop(e,`rgba(255,255,255,`+t+`)`)),t.fillStyle=n,t.fillRect(0,0,256,256)})}var Ed=Td([[0,.8],[.45,.32],[1,0]]);function Dd(e,t,n,r,i,a=ad){let o=new vr({map:Ed,transparent:!0,depthWrite:!1,blending:2,opacity:i}),s=new Mr(o);s.position.set(e,t,n),s.scale.setScalar(r),a.add(s),vd.push(o)}var Od=Cd(0,-159.59,0,615,365,new zr({map:floorShade(),color:0,transparent:!0,depthWrite:!1}));Od.rotation.x=-ud;var kd=sleeve();var Ad=dd(0xb8b8b8,{map:kd,bumpMap:kd,bumpScale:.65,roughness:.72,metalness:0});function jd(e,t,n){return t>5&&(n=Ad),yd(new Wa(new Mi(e.map(e=>new K(...e))),80,t,20),n,0,0,0)}var Md=dd(0xeeeeec,{metalness:.08,roughness:.42}),Nd=dd(0xfafafa),Pd=dd(8752537),Fd=dd(6383474),Id=dd(0xba6926),Ld={},Rd=ad.children.length;function zd(e){Ld[e]=ad.children.slice(Rd),Rd=ad.children.length}function Bd(e,t,n,r,i,a){let o=bd(e,t,n,r,i,a);return o.rotation.set(0,0,ud),o}function Vd(x,y,z,w,h,axis,pattern){
+var ld=Math.PI,ud=ld/2,dd=(e,t={})=>new to({color:e,roughness:.47,metalness:.17,...t}),fd=dd(2633272),Q=dd(0x121314,{metalness:.07,roughness:.49}),pd=dd(0x383a3c,{metalness:.56,roughness:.4}),md=dd(0xbabbbc,{metalness:.79,roughness:.32}),hd=dd(0x1b1b1c,{metalness:.11,roughness:.53}),gd=new zr,_d=dd(2503492),vd=[];function yd(e,t,n,r,i,a=ad){let o=new Zr(e,t);return o.position.set(n,r,i),a.add(o),o}function $(e,t,n,r,i,a,o=fd,s=0,c){return yd(s?new $u(r,i,a,2,s):new xi(r,i,a),o,e,t,n,c)}function bd(e,t,n,r,i,a,o){let s=yd(new Si(r,r,i,48),a,e,t,n,o);return s.rotation.x=ud,s}function xd(e,t,n,r,i,a,o){return yd(new Ua(r,i,10,80),a,e,t,n,o)}function Sd(e,t,n){let r=document.createElement(`canvas`);r.width=e,r.height=t,n(r.getContext(`2d`),e,t);let i=new _i(r);return i.colorSpace=Ie,i.anisotropy=8,i}function Cd(e,t,n,r,i,a){return yd(new Ba(r,i),a,e,t,n)}function wd(e,t,n,r,i,a,o=`white`){return Cd(t,n,r,i,a,new zr({map:Sd(1024,144,t=>{t.font=`900 119px Arial`,t.fillStyle=o,t.textAlign=`center`,t.fillText(e,512,115,1e3)}),transparent:!0,depthWrite:!1}))}function Td(e){return Sd(256,256,t=>{let n=t.createRadialGradient(128,128,0,128,128,128);e.forEach(([e,t])=>n.addColorStop(e,`rgba(255,255,255,`+t+`)`)),t.fillStyle=n,t.fillRect(0,0,256,256)})}var Ed=Td([[0,.8],[.45,.32],[1,0]]);function Dd(e,t,n,r,i,a=ad){let o=new vr({map:Ed,transparent:!0,depthWrite:!1,blending:2,opacity:i}),s=new Mr(o);s.position.set(e,t,n),s.scale.setScalar(r),a.add(s),vd.push(o)}var Od=Cd(0,-159.59,0,615,365,new zr({map:floorShade(),color:0,transparent:!0,depthWrite:!1}));Od.rotation.x=-ud;var kd=sleeve();var Ad=dd(0xb8b8b8,{map:kd,bumpMap:kd,bumpScale:.65,roughness:.72,metalness:0});var coolantPaths=[];function jd(e,t,n){if(t===5.8&&e[0][0]===-10)coolantPaths.push(new Mi(e.map(p=>new K(...p))));return t>5&&(n=Ad),yd(new Wa(new Mi(e.map(e=>new K(...e))),80,t,20),n,0,0,0)}var Md=dd(0xeeeeec,{metalness:.08,roughness:.42}),Nd=dd(0xfafafa),Pd=dd(8752537),Fd=dd(6383474),Id=dd(0xba6926),Ld={},Rd=ad.children.length;function zd(e){Ld[e]=ad.children.slice(Rd),Rd=ad.children.length}function Bd(e,t,n,r,i,a){let o=bd(e,t,n,r,i,a);return o.rotation.set(0,0,ud),o}function Vd(x,y,z,w,h,axis,pattern){
  // Convert the punch layout to solid bars, joining equal runs on adjacent rows.
  const mask=Sd(w*5,h*5,(ctx,W,H)=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);pattern(ctx)})
  const W=mask.image.width,H=mask.image.height,data=mask.image.getContext('2d').getImageData(0,0,W,H).data
@@ -6074,7 +6074,7 @@ function setupScope(){
  let start
  cd.addEventListener('pointerdown',e=>start=[e.clientX,e.clientY])
  cd.addEventListener('pointerup',e=>{
-  if(!lab.wind||!lab.field||s.mode==='flow'||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return
+  if(!lab.wind||!lab.field||['flow','volume'].includes(s.mode)||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return
   const rect=lab.overlay.getBoundingClientRect()
   let best=24
   for(const [x,y,u,v] of s.points){
@@ -6101,9 +6101,9 @@ function emitSmoke(){
  }
 }
 function updateScope(){
- const s=scopeLab,f=lab.field,heat=s.mode==='heat',press=s.mode==='pressure',smoke=s.mode==='smoke'
+ const s=scopeLab,f=lab.field,heat=['heat','volume'].includes(s.mode),press=s.mode==='pressure',smoke=s.mode==='smoke'
  for(const b of document.querySelectorAll('#layers button'))b.setAttribute('aria-pressed',String(b.dataset.view===s.mode))
- id('#plane').hidden=s.mode==='flow'
+ id('#plane').hidden=['flow','volume'].includes(s.mode)
  id('#puff').hidden=!smoke
  id('#depthValue').value=Math.round((22.5-s.z)*186/23)+' мм'
  id('#pickHint').textContent=smoke?'Нажмите на срез для выпуска дыма':'Нажмите на срез для измерения'
@@ -6123,7 +6123,7 @@ function updateScope(){
  legend.querySelector('output').value=lo
  id('#peak').textContent=hi.toFixed(1)+(press?'':'+')
  id('#balance').innerHTML='<span>Среднее '+(f.mean>0?'+':'')+f.mean.toFixed(2)+' Па</span><span>Ниже 0,05 м/с · '+Math.round(100*f.slow)+'%</span>'
- if(s.mode==='flow')return
+ if(['flow','volume'].includes(s.mode))return
  const rgb=s.colors.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))
  s.tiles=[];s.a=null
  let best=Infinity
@@ -6264,6 +6264,132 @@ function calculate(background=false){
   let {rpm,sign,open,obstacles}=lab;worker.postMessage({env:climate.env,load:climate.load,mesh:climate.mesh,rpm,sign,open,obstacles})
  },130)
 }
+// Responsive studio controls. Use the viewport even when the browser does
+// not expose foldable segments. Rotation changes the physical hinge axis.
+function setupStudio(){
+ const body=document.body,layout=id('#layoutMode')
+ function reflow(){
+  const ratio=innerWidth/innerHeight
+  const spread=innerWidth>=620&&innerWidth<=1150&&innerHeight>=510&&ratio>.69&&ratio<1.53
+  const sideways=ratio>1.16||(ratio>1.02&&screen.orientation?.type?.startsWith('landscape'))
+  const auto=spread?(sideways?'table':'book'):'normal'
+  body.dataset.layout=innerWidth<620?'normal':layout.value==='auto'?auto:layout.value
+ }
+ layout.onchange=reflow
+ window.addEventListener('resize',reflow)
+ screen.orientation?.addEventListener('change',reflow)
+ reflow()
+ const materials=new Map()
+ id('#shellView').onclick=()=>{
+  const active=body.classList.toggle('cutaway')
+  id('#shellView').setAttribute('aria-pressed',String(active))
+  if(active){
+   const copies=new Map()
+   for(const root of [...Ld.frame,...Ld.glass])root.traverse(o=>{
+    if(!o.isMesh||!o.material||Array.isArray(o.material)||materials.has(o))return
+    const m=o.material
+    if(!copies.has(m)){
+     const ghost=m.clone()
+     ghost.transparent=true;ghost.opacity=.065;ghost.depthWrite=false
+     copies.set(m,ghost)
+    }
+    materials.set(o,m);o.material=copies.get(m)
+   })
+  }else{
+   const release=new Set()
+   for(const [o,m] of materials){release.add(o.material);o.material=m}
+   for(const m of release)m.dispose()
+   materials.clear()
+  }
+  sd.shadowMap.needsUpdate=true;Lf()
+ }
+ id('#night').onclick=()=>{
+  const active=body.classList.toggle('evening')
+  id('#night').setAttribute('aria-pressed',String(active))
+  if(studioKey){
+   studioKey.color.setHex(active?0xcde6ff:0xfff7f0)
+   studioKey.intensity=active?1.38:2.07
+   ad.environmentIntensity=active?.38:.61
+  }
+  Lf()
+ }
+ id('#liquid').onclick=()=>{
+  lab.coolant=!lab.coolant
+  id('#liquid').setAttribute('aria-pressed',String(lab.coolant));paintFlow()
+ }
+ for(const button of document.querySelectorAll('#jump button'))button.onclick=()=>{
+  const target=id(button.dataset.to)
+  if(target.tagName==='DETAILS')target.open=true
+  target.scrollIntoView({block:'start'})
+ }
+ id('#snapshot').onclick=()=>{
+  const image=document.createElement('canvas'),source=sd.domElement
+  const ctx=image.getContext('2d'),old=sd.getPixelRatio?.()||1
+  const w=cd.clientWidth,h=cd.clientHeight,scale=Math.max(1,Math.min(3,2400/Math.max(w,h)))
+  try{
+   if(!sd.soft)sd.setPixelRatio(scale)
+   Lf()
+   image.width=source.width;image.height=source.height
+   const dark=lab.wind||body.classList.contains('evening')
+   const g=ctx.createRadialGradient(image.width*.46,image.height*.42,0,image.width*.5,image.height*.5,Math.max(image.width,image.height)*.72)
+   g.addColorStop(0,dark?'#344457':'#fcfdff');g.addColorStop(1,dark?'#080f19':'#a7b5c5')
+   ctx.fillStyle=g;ctx.fillRect(0,0,image.width,image.height)
+   ctx.drawImage(source,0,0,image.width,image.height)
+   if(lab.wind)ctx.drawImage(lab.overlay,0,0,image.width,image.height)
+   image.toBlob(blob=>{
+    if(!blob)return
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(blob);link.download='BuildLab-Z20-'+Date.now()+'.png';link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+   })
+  }finally{if(!sd.soft)sd.setPixelRatio(old);Lf()}
+ }
+}
+function drawLiquid(ctx,w,h){
+ if(!lab.coolant)return
+ ctx.save();ctx.lineCap='round'
+ for(let i=0;i<coolantPaths.length;i++){
+  const path=coolantPaths[i],color=i?'#52eaff':'#ff9460'
+  const dot=t=>{const p=path.getPointAt(t).project(od);return [(1+p.x)*w/2,(1-p.y)*h/2]}
+  ctx.beginPath()
+  for(let n=0;n<=80;n++)ctx.lineTo(...dot(n/80))
+  ctx.strokeStyle='#051422';ctx.lineWidth=5;ctx.stroke()
+  ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke()
+  ctx.fillStyle='white';ctx.shadowColor=color;ctx.shadowBlur=6
+  for(let n=0;n<10;n++){
+   const t=(n/10+(lab.liquidPhase||0))%1
+   ctx.beginPath();ctx.arc(...dot(i?1-t:t),2,0,Math.PI*2);ctx.fill()
+  }
+ }
+ ctx.restore()
+}
+function drawVolume(ctx,w,h){
+ const f=lab.field,v=new K(),s=scopeLab
+ if(!f.volume){
+  f.volume=[]
+  let seed=127
+  const jitter=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*8-4}
+  for(let a=0;a<f.solid.length;a+=3){
+   if(f.solid[a])continue
+   const heat=Math.max(0,Math.min(1,(f.temperature[a]-climate.load[0])/35))
+   f.volume.push([(a%46-22.5)*370/46+jitter(),(Math.floor(a/46)%37-18)*295/37+jitter(),(Math.floor(a/1702)-11)*186/23,heat])
+  }
+ }
+ ctx.save();ctx.globalCompositeOperation='lighter'
+ const radius=Math.max(1.7,Math.min(w,h)*.019*Nf[2])
+ const sprites=s.sprites||(s.sprites=['#2062ff','#21c2ff','#25ebc6','#ffe057','#ff9136','#ff4026'].map(color=>{
+  const c=document.createElement('canvas');c.width=c.height=32
+  const pen=c.getContext('2d'),g=pen.createRadialGradient(16,16,0,16,16,16)
+  g.addColorStop(0,color);g.addColorStop(1,color+'00');pen.fillStyle=g;pen.fillRect(0,0,32,32);return c
+ }))
+ for(const [x,y,z,t] of f.volume){
+  v.set(x,y,z).project(od);ctx.globalAlpha=.016+.073*t*t
+  ctx.drawImage(sprites[Math.round(t*5)],(1+v.x)*w/2-radius,(1-v.y)*h/2-radius,radius*2,radius*2)
+ }
+ ctx.restore()
+}
+setupStudio()
+
 function advance(dt){
  let f=lab.field
  if(!f||(!f.seeds.length&&scopeLab.mode!=="smoke"))return
@@ -6290,7 +6416,7 @@ function paintFlow(){
  if(w!==c.width||h!==c.height){c.width=w;c.height=h}
  ctx.clearRect(0,0,w,h)
  if(!lab.wind||!lab.field)return
- ctx.fillStyle='rgba(4,12,24,.34)';ctx.fillRect(0,0,w,h)
+ ctx.fillStyle=scopeLab.mode==='volume'?'rgba(4,12,24,.72)':'rgba(4,12,24,.34)';ctx.fillRect(0,0,w,h)
  benchUI.place()
  if(scopeLab.mode==='flow'&&lab.field.aging.inside>0){
   const speck=new K(),amount=lab.field.aging.inside
@@ -6302,8 +6428,9 @@ function paintFlow(){
   }
   ctx.restore()
  }
- renderScope(ctx,w,h)
- if(scopeLab.mode==='heat'||scopeLab.mode==='pressure')return
+ if(scopeLab.mode==='volume')drawVolume(ctx,w,h);else renderScope(ctx,w,h)
+ drawLiquid(ctx,w,h)
+ if(scopeLab.mode==='volume'||scopeLab.mode==='heat'||scopeLab.mode==='pressure')return
  ctx.lineCap='round';ctx.lineWidth=1.6
  let pt=new K
  for(let p of scopeLab.mode==="smoke"?scopeLab.cloud:lab.particles){
@@ -6328,6 +6455,7 @@ function animate(now){
   let g=[2,1,6,0,5,4,3,7,8][i]
   rotating[i].rotation.z+=dt*lab.rpm[g]*lab.sign[g]*.003
  }
+ lab.liquidPhase=((lab.liquidPhase||0)+dt*.22)%1
  advance(dt)
  if(now-lastDraw>(sd.soft?400:32)){lastDraw=now;Lf()}else paintFlow()
 }

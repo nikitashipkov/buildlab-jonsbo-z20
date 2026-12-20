@@ -122,6 +122,7 @@ export function createBench({lab,climate,calculate,refresh,project}) {
    badge.textContent=['CPU','GPU','СЖО'][k]+' '+(v?num(v[k]):'…')+'°'
   }
   compare()
+  if(plot.clientWidth){plot.width=plot.clientWidth*2;plot.height=plot.clientHeight*2}
   const ctx=plot.getContext('2d'),w=plot.width,h=plot.height
   ctx.clearRect(0,0,w,h)
   const scale=Math.max(100,...history.map(p=>Math.ceil(Math.max(...p.slice(0,3))/20)*20))
@@ -153,6 +154,7 @@ export function createBench({lab,climate,calculate,refresh,project}) {
   if(history.length>720)history=history.filter((_,i)=>i%2===0)
   auto();draw()
  },300)
+ new ResizeObserver(draw).observe(plot)
  const maintenance=createMaintenance({lab,climate,calculate,apply(){
   for(const i of [0,1,2,5,6])curves[i].sensor=0
   refresh();redrawFans()

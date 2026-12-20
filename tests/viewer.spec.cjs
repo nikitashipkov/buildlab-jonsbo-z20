@@ -169,3 +169,20 @@ test('dust accumulates with exposure, cleaning restores flow and quick estimates
   const tight = solve({...input,quick:true,env:{wall:10,gap:5}});
   expect(tight.recycled).toBeGreaterThan(clean.recycled);
 });
+
+test('foldable layouts keep controls and scene on separate panels', async ({page}) => {
+  await page.setViewportSize({width:782,height:880});
+  await page.goto(address);
+  await expect(page.locator('body')).toHaveAttribute('data-layout','book');
+  const scene = page.locator('section');
+  const panel = page.locator('aside');
+  expect((await scene.boundingBox()).width).toBeLessThanOrEqual(391);
+  expect((await panel.boundingBox()).x).toBeGreaterThanOrEqual(391);
+  await page.setViewportSize({width:880,height:782});
+  await page.locator('#layoutMode').selectOption('table');
+  await expect(page.locator('body')).toHaveAttribute('data-layout','table');
+  expect((await panel.boundingBox()).y).toBeGreaterThanOrEqual(390);
+  await page.setViewportSize({width:376,height:820});
+  await expect(page.locator('body')).toHaveAttribute('data-layout','normal');
+  expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(376);
+});
