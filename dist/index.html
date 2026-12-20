@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="/model.js"></script>
+  <link rel="stylesheet" crossorigin href="/fonts.css">
+<link rel="stylesheet" href="studio.css"></head>
+<body>
+<header><svg viewBox="0 0 36 32" width="34" fill="currentColor" aria-hidden="true"><path d="M0 9 17 0l17 9-17 9zM0 13l17 9 17-9v7l-17 9L0 20z"/></svg><strong>Build<span>Lab</span></strong><div class="sep"></div><div class="tabs"><button class="active" id="build"><i data-lucide="box"></i>Сборка</button><button id="air"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/></svg><span>Воздушные потоки</span><small>Потоки</small></button></div><button id="measure" title="Размеры"><i data-lucide="ruler"></i><b>Размеры</b></button><button id="help" title="Управление"><i data-lucide="mouse"></i><b>Управление</b></button><button id="full" title="На весь экран"><i data-lucide="maximize"></i></button></header>
+<main><section><div class="title"><label>Micro-ATX &nbsp; / &nbsp; White</label><h1>JONSBO <span>Z20</span></h1></div>
+<div id="scene"></div>
+<div id="actions"><button id="mountView" hidden aria-pressed="false">Крепление</button><button id="loomView" hidden aria-pressed="false">Кабели</button><button id="shieldView" hidden aria-pressed="false">Разъёмы</button><button id="flipGPU" hidden aria-pressed="false">Задняя пластина</button><button id="returnBuild" hidden>К сборке</button><button id="explode"><i data-lucide="layers"></i>Разобрать</button><button id="glass">Снять стекло</button></div>
+<div id="legend" hidden>Скорость, м/с <div></div><output>0</output><output id="peak"></output></div><div class="zoom"><button id="plus" title="Приблизить"><i data-lucide="plus"></i></button><button id="minus" title="Отдалить"><i data-lucide="minus"></i></button><button id="reset" title="Сбросить вид"><i data-lucide="rotate-ccw"></i></button></div>
+<div id="buildTransport" role="group" aria-label="Анимация сборки" hidden>
+<button id="buildPlay" aria-label="Пауза"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+<div class="buildTrack"><div><b id="buildStage"></b><span id="buildTime"></span></div>
+<input type="range" min="0" max="1000" value="0" id="buildSeek" aria-label="Этап сборки"></div>
+<button id="buildExit" aria-label="Вернуться к собранному компьютеру" title="К сборке"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+</div>
+<nav aria-label="Ракурс"><button class="active"><i data-lucide="box"></i>Обзор</button><button>Сбоку</button><button>Спереди</button><button>Сверху</button><button>Сзади</button><button>Снизу</button></nav>
+</section>
+<aside><article id="flow" hidden><h2><i data-lucide="fan"></i>Воздушные потоки</h2>
+<div class="stats"><div>Приток<b id="inlet">…</b></div><div>Вытяжка<b id="outlet">…</b></div></div>
+<div id="settings"></div><div class="pair"><button id="pause">Пауза</button><button id="defaults">Сбросить</button></div>
+<p id="status" role="status"></p><details><summary>Как устроен расчёт</summary><p>Стационарная сеть из 46 × 37 × 23 ячеек. Давление определяется балансом объёмных расходов. Поток через грань пропорционален перепаду давления с учётом напора вентилятора. Для P12 использована прямая между 21,6 Па и 95,65 м³/ч при 1800 об/мин. Напор меняется с квадратом оборотов.</p><p>Корпус, плата, БП, помпа и память упрощены до препятствий. Решётки и радиаторы учтены эффективными сопротивлениями. БП без отдельного потока. Параметры вентиляторов GPU и сопротивления оценочные. Нет расчёта температур, инерции и турбулентности. Сравнивайте конфигурации, абсолютные значения требуют калибровки.</p><p>Цвет показывает скорость. Движение частиц и вращение лопастей замедлены. Смена направления имитирует переворот вентилятора.</p></details>
+</article><article><h2><i data-lucide="layers"></i>Комплектующие</h2><div id="parts"></div></article>
+<article class="light"><h2><i data-lucide="lightbulb"></i>Подсветка<button id="power" role="switch" aria-label="Подсветка" aria-checked="true"></button></h2><div id="colors"></div></article></aside></main>
+<dialog><button id="close" title="Закрыть"><i data-lucide="x"></i></button><h2>Управление</h2><p>Нажмите на деталь в сцене или списке, чтобы рассмотреть её отдельно. Выберите материнскую плату и нажмите «Разъёмы», чтобы рассмотреть заднюю панель. В режиме «Корпус» можно снять стекло и переключать ракурсы пустого шасси. Выберите «Сзади», чтобы увидеть четыре заглушки. Нажмите «Разобрать», чтобы увидеть разборку по этапам. Кнопка «Собрать» меняет направление движения. Для осмотра нажмите паузу или передвиньте ползунок. Во вкладке «Потоки» меняйте обороты, направление и положение стекла. Расчёт выполняется для собранного ПК.</p><p>Перетаскивайте модель мышью или пальцем, чтобы вращать её.</p><p>Меняйте масштаб колёсиком мыши, жестом двумя пальцами или кнопками + и −.</p><p>Выберите комплектующее для крупного плана. Нажмите на него ещё раз, чтобы вернуться к обзору.</p></dialog>
+<dialog id="sizes"><button id="dismiss" title="Закрыть"><i data-lucide="x"></i></button>
+<h2>Размеры и точность модели</h2>
+<p>Размеры в миллиметрах. Для корпуса указаны глубина, ширина и высота. Ссылки ведут к спецификациям и чертежам.</p>
+<dl>
+<dt><a href="https://www.jonsbo.com/en/products/Z20White.html">Jonsbo Z20 White</a></dt><dd>370 × 186 × 295</dd>
+<dt>С ручкой, ножками и крепежом</dt><dd>382 × 198 × 335</dd>
+<dt><a href="https://download.gigabyte.com/FileList/Manual/mb_manual_b650m-gaming-x-ax_ds3h_1303_e.pdf">Gigabyte B650M Gaming X AX</a>, плата</dt><dd>244 × 244</dd>
+<dt><a href="https://support.arctic.de/products/p12-silent/techdocs/P12%20Series%20-%202D%20Drawing.pdf">Arctic P12</a>, каждый</dt><dd>120 × 120 × 25</dd>
+<dt>Шаг креплений и диаметр отверстия</dt><dd>105 / Ø 4,4</dd>
+<dt><a href="https://powercolor.com/product-detail185.htm">Hellhound RX 7900 GRE</a></dt><dd>322 × 134 × 50</dd>
+<dt>С монтажной планкой</dt><dd>332 × 147 × 50</dd>
+</dl>
+<p>В пустом корпусе установлены четыре заглушки PCIe. В сборке две верхние позиции занимает планка видеокарты. См. <a href="https://www.jonsbo.com/Upfiles/down/Z20%20Installation%20Manual.pdf#page=22">схему установки Jonsbo</a>. Рисунок панелей восстановлен по фотографиям. Шаг и размеры отверстий приблизительные.</p><h3>Что принято за основу</h3>
+<dl>
+<dt><a href="https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-5-7500F.html">Ryzen 5 7500F</a>, подложка AM5</dt><dd>40 × 40</dd>
+<dt><a href="https://cougargaming.com/products/cooling/poseidon-elite-argb/">Poseidon Elite ARGB 240</a>, радиатор</dt><dd>272 × 121 × 27</dd>
+<dt><a href="https://www.telon.com.tw/en/products_detail.php?nid=47">Gamma II 750</a>, корпус БП</dt><dd>140 × 150 × 86</dd>
+<dt>KingBank Star Blade, оценка одной планки</dt><dd>133,35 × 36,65 × 6,56</dd>
+</dl>
+<p>Версия Poseidon и мощность Gamma II требуют уточнения. Ревизия платы и артикул памяти неизвестны. Маркировка, крепления, контакты, оплётка и укладка кабелей воспроизведены приблизительно.</p>
+<p>Цвета подсветки в просмотрщике условны. У Hellhound штатно доступны голубой и фиолетовый. Для проверки монтажных зазоров нужны замеры конкретной сборки.</p>
+</dialog></body></html>
