@@ -186,3 +186,22 @@ test('foldable layouts keep controls and scene on separate panels', async ({page
   await expect(page.locator('body')).toHaveAttribute('data-layout','normal');
   expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(376);
 });
+
+test('refinement and external discharge respect the selected boundaries', () => {
+  const solve = require('../dist/flow.js');
+  const input = {
+    rpm:[1000,1200,900,1100,900,1000,1200,1100,1100],
+    sign:[1,1,-1,1,-1,1,1,1,1], load:[25,95,260],
+  };
+  const f = solve({...input, env:{fine:true,wall:45,gap:12}});
+  expect(f.grid).toEqual([62,49,31]);
+  expect(f.temperature.length).toBe(62*49*31);
+  expect(f.outside.jets.length).toBeGreaterThan(0);
+  expect(f.outside.wall).toBeGreaterThan(25);
+  expect(f.outside.desk).toBeGreaterThanOrEqual(25);
+  expect(Math.abs(f.inlet-f.outlet)).toBeLessThan(.02);
+  expect(f.outside.jets.every(j=>j.path.every(([x,y])=>x>=-230&&y>=-159.5))).toBe(true);
+  const off = solve({...input,rpm:Array(9).fill(0)});
+  expect(off.outside.jets).toHaveLength(0);
+  expect(off.outside.wall).toBe(25);
+});

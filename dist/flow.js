@@ -1,6 +1,7 @@
 // Steady finite-volume pressure network. Lengths in mm, pressure Pa, velocity m/s.
 function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=[]}){
- const X=46,Y=37,Z=23,S=X*Y,N=S*Z,step=[1,X,S],h=[370/X,295/Y,186/Z]
+ const [X,Y,Z]=env.fine?[62,49,31]:[46,37,23]
+ const mx=(X-1)/2,my=(Y-1)/2,mz=(Z-1)/2,scale=46/X,S=X*Y,N=S*Z,step=[1,X,S],h=[370/X,295/Y,186/Z]
  const solid=new Uint8Array(N),loss=new Float32Array(N),fans=new Int8Array(N).fill(-1)
  const p=new Float64Array(N+1),g=new Float64Array(N*6),target=new Int32Array(N*6).fill(N),b=new Float64Array(N),diag=new Float64Array(N)
  const centers=[[0,-170.5,19,25,57,2],[1,-106,105,22,57,1],[1,14,105,22,57,1],[1,-94,-130,19,57,0],[1,26,-130,19,57,0],[1,-121,-85,12,50,3],[1,-17,-85,12,45,3],[1,87,-85,12,50,3],[0,167,46,0,56,4]]
@@ -46,12 +47,12 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
    let area=h[(l+1)%3]*h[(l+2)%3]/64
    let outer=positive?[i===X-1,j===Y-1,k===Z-1][l]:[!i,!j,!k][l]
    if(outer){
-    let pass=l===2?(positive&&open?2:0):l===1?(i>1&&i<X-2&&k>1&&k<Z-2?(positive?.45:.31):0):
-      positive?(j>8&&j<35&&k>0&&k<22?.37:0):(j>13&&j<34&&k>=7&&k<22?.35:0)
+    let pass=l===2?(positive&&open?2:0):l===1?(i*scale>1.5&&(X-i-1)*scale>1.5&&k*scale>1.5&&(Z-k-1)*scale>1.5?(positive?.45:.31):0):
+      positive?(j*scale>8.5&&j*scale<34.5&&k>0&&k<Z-1?.37:0):(j*scale>13.5&&j*scale<33.5&&k*scale>6.5&&k<Z-1?.35:0)
     diag[a]+=g[m]=pass*area/(1+pass*resistance[d])
    }else if(!solid[q]){
     target[m]=q
-    let R=.24+(loss[a]+loss[q])*.5,n=fans[positive?a:q]
+    let R=(.24+(loss[a]+loss[q])*.5)*scale,n=fans[positive?a:q]
     if(n>=0&&centers[n][0]===l){
      let group=centers[n][5],channel=channels[n],ratio=(rpm[channel]??rpm[group]??0)/1800,dp=(group===4?16:group===3?10:21.575)*ratio**2*(group===4?-1:(sign[channel]??sign[group]))
      R+=Math.max(1.7,ratio*(group===3?5:7.54))
@@ -63,7 +64,7 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
   }
  }
  let err=0
- for(let iter=0;iter<1000;iter++){
+ for(let iter=0;iter<(env.fine?1900:1000);iter++){
   err=0
   for(let a of cells){
    if(!diag[a])continue
@@ -74,6 +75,7 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
   }
   if(err<1e-7)break
  }
+ const ports=[]
  const incomingFlow=Array(6).fill(0)
  let frontSupply=0,psu=0,dust=0,roof=0,bottom=0,faces=new Float32Array(6*N),inlet=0,outlet=0,vel=new Float32Array(N*3),peak=0,seeds=[]
  for(let a of cells){
@@ -83,13 +85,13 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
    if(d===1&&fans[a]===8)psu-=u*h[1]*h[2]*.0036
    faces[m]=dir*u;vel[3*a+l]+=dir*u*.5
    if(q===N){let flow=u*h[(l+1)%3]*h[(l+2)%3]*.0036;
-    if(d===1&&Math.hypot((Math.floor(a/X)%Y-18)*h[1]-46,(Math.floor(a/S)-11)*h[2])<56)frontSupply+=Math.max(0,-flow)
-    if(d===3&&a%X<34)roof+=Math.abs(flow)
+    if(d===1&&Math.hypot((Math.floor(a/X)%Y-my)*h[1]-46,(Math.floor(a/S)-mz)*h[2])<56)frontSupply+=Math.max(0,-flow)
+    if(d===3&&(a%X-mx)*h[0]<90)roof+=Math.abs(flow)
     if(d===2)bottom-=Math.min(0,flow)
     if(flow<0){
      incomingFlow[d]-=flow;inlet-=flow
      dust-=flow*(aperture[d]?aperture[d]/(aperture[d]+180):1)
-    }else outlet+=flow}
+    }else if(flow>0){outlet+=flow;if(!quick)ports.push([a,d,flow,(a%X-mx)*h[0],(Math.floor(a/X)%Y-my)*h[1],(Math.floor(a/S)-mz)*h[2]])}}
   }
   let speed=Math.hypot(vel[3*a],vel[3*a+1],vel[3*a+2]);peak=Math.max(peak,speed)
   if(speed>.04)seeds.push(a)
@@ -107,7 +109,7 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
  const links=new Float32Array(6*N),capacity=new Float64Array(N)
  let mean=0,slow=0
  for(const a of cells){
-  const x=(a%X-22.5)*h[0],y=(Math.floor(a/X)%Y-18)*h[1],z=(Math.floor(a/S)-11)*h[2]
+  const x=(a%X-mx)*h[0],y=(Math.floor(a/X)%Y-my)*h[1],z=(Math.floor(a/S)-mz)*h[2]
   if(x<85&&y>118&&Math.abs(z-22)<61)sources[0].push(a)
   if(x<144&&y>=-76&&y< -52&&z>=-55&&z<=80)sources[1].push(a)
   if(x>100&&x<155&&y>0&&y<100&&Math.abs(z)<60)sources[2].push(a)
@@ -118,7 +120,7 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
   for(let d=0;d<6;d++){
    const m=6*a+d,l=d>>1
    const incoming=Math.max(0,faces[m]*(d%2?-1:1))*h[(l+1)%3]*h[(l+2)%3]*.0012
-   const coupling=incoming+(target[m]===N?0:.006)
+   const coupling=incoming+(target[m]===N?0:.006*scale)
    capacity[a]+=coupling
    if(target[m]!==N)links[m]=coupling
   }
@@ -126,7 +128,7 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
  const watts=[cpu,gpu,(cpu+gpu+25)/9,25]
  for(const [i,zone] of sources.entries())for(const a of zone)heat[a]+=watts[i]/zone.length
  let residual=0
- for(let iteration=0;iteration<600;iteration++){
+ for(let iteration=0;iteration<(env.fine?1100:600);iteration++){
   residual=0
   for(const a of cells){
    let energy=heat[a]
@@ -141,17 +143,55 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
  const sample=(x,y,z)=>{
   let sum=0,count=0
   for(const a of cells){
-   if(Math.abs((a%X-22.5)*h[0]-x)>30||Math.abs((Math.floor(a/X)%Y-18)*h[1]-y)>26||Math.abs((Math.floor(a/S)-11)*h[2]-z)>32)continue
+   if(Math.abs((a%X-mx)*h[0]-x)>30||Math.abs((Math.floor(a/X)%Y-my)*h[1]-y)>26||Math.abs((Math.floor(a/S)-mz)*h[2]-z)>32)continue
    sum+=temperature[a];count++
   }
   return count?sum/count:room
  }
  const parts=[sample(-55,-20,-35)+11,sample(-106,56,-22)+14,sample(12,40,-20)+6,sample(125,80,0)+5]
- return {...common,parts,temperature,pressure:p,mean:mean/cells.length,slow:slow/cells.length,residual,
+ const outside=exterior(ports,temperature,room-recycled,wall,gap)
+ return {...common,outside,grid:[X,Y,Z],parts,temperature,pressure:p,mean:mean/cells.length,slow:slow/cells.length,residual,
 faces,vel,solid,seeds,peak,inlet,outlet,err}
 }
 
+// Discharge-weighted plume approximation outside the enclosure.
+// Surfaces exchange heat with room air as well as the incident stream.
+function exterior(ports,temperature,ambient,wall,gap){
+ const jets=[],zones=new Map(),loads=[0,0],weights=[0,0]
+ for(const [a,d,q,x,y,z] of ports){
+  const key=d+':'+Math.floor((d<2?y:x)/28)+':'+Math.floor((d===5?y:z)/36)
+  if(!zones.has(key))zones.set(key,{d,q:0,x:0,y:0,z:0,heat:0})
+  const v=zones.get(key)
+  v.q+=q;v.x+=x*q;v.y+=y*q;v.z+=z*q;v.heat+=q*(temperature[a]-ambient)
+ }
+ for(const v of zones.values()){
+  const {d,q}=v
+  const p=[v.x/q,v.y/q,v.z/q],delta=v.heat/q
+  const axis=d>>1,dir=d%2?1:-1
+  p[axis]=dir*[185,147.5,93][axis]
+  const distance=d===0?wall:d===2?gap:Infinity
+  if(d===0||d===2){
+   const face=d===0?0:1,hit=q/(1+distance/85)**2
+   loads[face]+=delta*hit;weights[face]+=hit
+  }
+  if(q<.012)continue
+  const path=[]
+  for(let n=0;n<=16;n++){
+   const r=n*13,coord=p.slice(),bend=Math.max(0,r-distance)
+   coord[axis]+=dir*Math.min(distance,r)
+   if(d===0)coord[1]+=bend
+   if(d===2)coord[0]+=bend*(p[0]<0?-1:1)
+   if(axis!==1)coord[1]+=Math.min(.2,delta/180)*r*r/210
+   coord[0]=Math.max(-185-wall,coord[0])
+   path.push(coord)
+  }
+  jets.push({q,delta,path})
+ }
+ return {jets,wall:ambient+loads[0]/(weights[0]+12),desk:ambient+loads[1]/(weights[1]+18)}
+}
+
 function solve(input){
+ const started=performance.now()
  const {env={},mesh=[],rpm,sign,load=[23,95,260]}=input
  const exposure=(env.days||0)*(env.hours??8)/1440
  const aging={filters:[0,0,0,0],inside:0}
@@ -171,6 +211,7 @@ function solve(input){
  const cooling=(rpm[3]+(rpm[7]??rpm[3])+(rpm[8]??rpm[3]))/3
  f.chips=[room+rise*(.15+.85*exhaust)+cpu*(.21+9/(32+f.roof)+.06*aging.inside)+(env.offset?.[0]||0),
   room+rise/(1+f.bottom/90)+gpu*(.085+120/(500+cooling)+.04*aging.inside)+(env.offset?.[1]||0)]
+ f.ms=Math.round(performance.now()-started)
  f.aging=aging
  return f
 }

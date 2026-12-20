@@ -155,6 +155,7 @@ export function createBench({lab,climate,calculate,refresh,project}) {
   auto();draw()
  },300)
  new ResizeObserver(draw).observe(plot)
+ const diagnostics=engineeringPanel(lab,climate,calculate)
  const maintenance=createMaintenance({lab,climate,calculate,apply(){
   for(const i of [0,1,2,5,6])curves[i].sensor=0
   refresh();redrawFans()
@@ -162,7 +163,7 @@ export function createBench({lab,climate,calculate,refresh,project}) {
  redrawFans()
  return {
   update(values){
-   maintenance.update(lab.field)
+   maintenance.update(lab.field);diagnostics(lab.field)
    target=values.length?[values[0],values[1],climate.load[0]+.085*climate.load[1]+Math.max(0,values[0]-climate.load[0]-.30*climate.load[1])*.35]:null
    draw()
    if(!live&&target&&!lab.pending)auto()
@@ -185,7 +186,7 @@ function noiseLevel(rpm){
 function createMaintenance({lab,climate,calculate,apply}){
  const el=s=>document.querySelector(s)
  const env=climate.env
- const defaults={days:0,hours:8,pollution:1,wall:200,gap:20,rad:1,offset:[0,0]}
+ const defaults={fine:false,days:0,hours:8,pollution:1,wall:200,gap:20,rad:1,offset:[0,0]}
  const inputs=[]
  let worker,results=[],rows=[],activeKey=''
  function change(){sync();calculate()}
@@ -304,4 +305,83 @@ function createMaintenance({lab,climate,calculate,apply}){
  }
  el('#removeOffset').onclick=()=>{env.offset=[0,0];status.textContent='';change()}
  return {update,restore}
+}
+
+function engineeringPanel(lab,climate,calculate){
+ const el=s=>document.querySelector(s)
+ const text=el('#findings'),compare=el('#comparePhysics'),output=el('#comparisonPhysics')
+ let signature='',worker
+ const fixed=x=>x.toFixed(1),signed=x=>(x>0?'+':'')+fixed(x)
+ function stop(){worker?.terminate();worker=null;compare.textContent='Сравнить сетки и варианты'}
+ for(const b of document.querySelectorAll('[data-grid]'))b.onclick=()=>{
+  climate.env.fine=!!Number(b.dataset.grid);calculate()
+ }
+ function update(f){
+  const key=JSON.stringify([climate,lab.rpm,lab.sign,lab.open])
+  if(key!==signature){stop();output.replaceChildren();signature=key}
+  for(const b of document.querySelectorAll('[data-grid]'))b.setAttribute('aria-pressed',String(!!Number(b.dataset.grid)===!!climate.env.fine))
+  el('#saveReport').disabled=compare.disabled=!f||lab.pending
+  el('#gridTime').textContent=f?f.grid.join('×')+' · '+f.ms+' мс':'Расчёт…'
+  text.replaceChildren();el('#surfaceTemps').replaceChildren()
+  if(!f)return
+  const {wall,desk}=f.outside
+  el('#surfaceTemps').innerHTML='<span>Стена <b>'+fixed(wall)+'°</b></span><span>Стол <b>'+fixed(desk)+'°</b></span>'
+  const notes=[]
+  const score=Math.max(...f.chips)
+  notes.push(['Горячее всего '+(f.chips[0]>f.chips[1]?'CPU':'GPU')+' · '+fixed(score)+' °C после прогрева.',score>85])
+  if(f.recycled>.5)notes.push(['Возврат тепла добавляет '+fixed(f.recycled)+' °C к притоку. Проверьте зазор сзади и под корпусом.',true])
+  if(f.aging.inside>.1||Math.max(...f.aging.filters)>.2)notes.push(['Загрязнение внутри '+Math.round(100*f.aging.inside)+' %. Сравните с чистым корпусом.',true])
+  let best=-1,peak=-Infinity
+  for(let i=0;i<f.temperature.length;i++)if(!f.solid[i]&&f.temperature[i]>peak){best=i;peak=f.temperature[i]}
+  const [x,y]=f.grid
+  const zone=(best%x<x/3?'сзади':best%x<2*x/3?'в центре':'спереди')+', '+(Math.floor(best/x)%y<y/3?'внизу':Math.floor(best/x)%y<2*y/3?'посередине':'сверху')
+  notes.push(['Пик воздуха '+fixed(peak)+' °C · '+zone+'. Медленный поток занимает '+Math.round(100*f.slow)+' % объёма.',f.slow>.3])
+  if(f.psu<-.1)notes.push(['Обратная тяга через БП. Проверьте его обороты и переднюю сетку.',true])
+  if(f.residual>=.002||Math.abs(f.inlet-f.outlet)>.01*Math.max(f.inlet,1))notes.push(['Расчёт не достиг целевой сходимости. Значения менее надёжны.',true])
+  for(const [msg,warn] of notes){const p=document.createElement('p');p.textContent=msg;p.classList.toggle('warn',warn);text.append(p)}
+ }
+ compare.onclick=()=>{
+  if(worker){stop();output.textContent='Сравнение остановлено';return}
+  if(!lab.field)return
+  if(el('#run').textContent==='Пауза')el('#run').click()
+  const ref=lab.field,env=climate.env
+  const base={load:climate.load,env,mesh:climate.mesh,rpm:lab.rpm,sign:lab.sign,open:lab.open,obstacles:lab.obstacles}
+  const jobs=[['Сетка '+(env.fine?'8':'6')+' мм',{env:{...env,fine:!env.fine}}]]
+  if(env.days)jobs.push(['Чистка',{env:{...env,days:0},quick:true}])
+  if(env.wall<300||env.gap<35)jobs.push(['Зазоры ≥ 300 / 35 мм',{env:{...env,wall:Math.max(env.wall,300),gap:Math.max(env.gap,35)},quick:true}])
+  if(climate.mesh[0])jobs.push(['Без нижней сетки',{mesh:[0,...climate.mesh.slice(1)],quick:true}])
+  if([0,5].some(i=>lab.rpm[i]<1800))jobs.push(['Дно +300 об/мин (до 1800)',{rpm:lab.rpm.map((r,i)=>[0,5].includes(i)?Math.min(1800,r+300):r),quick:true}])
+  const values=[]
+  compare.textContent='Остановить';worker=new Worker('./flow.js')
+  function next(){
+   output.textContent='Проверено '+values.length+' / '+jobs.length
+   if(values.length<jobs.length){worker.postMessage({...base,...jobs[values.length][1]});return}
+   stop();output.textContent='Изменения относительно текущего режима'
+   values.forEach((v,i)=>{
+    const row=document.createElement('p')
+    row.textContent=jobs[i][0]+(i===0?' · '+v.ms+' мс':'')+'\nCPU '+signed(v.chips[0]-ref.chips[0])+'° · GPU '+signed(v.chips[1]-ref.chips[1])+'° · приток '+signed(v.inlet-ref.inlet)+' м³/ч · пыль '+signed(v.dust-ref.dust)
+    output.append(row)
+   })
+   const best=values.map((v,i)=>[Math.max(...ref.chips)-Math.max(...v.chips),i]).slice(1).sort((a,b)=>b[0]-a[0])[0]
+   if(best&&best[0]>.1)output.append('Для снижения максимальной температуры: '+jobs[best[1]][0]+' (−'+fixed(best[0])+' °C).')
+  }
+  worker.onmessage=({data})=>{values.push(data);next()}
+  worker.onerror=()=>{stop();output.textContent='Не удалось завершить сравнение'}
+  next()
+ }
+ el('#saveReport').onclick=()=>{
+  const f=lab.field;if(!f)return
+  const lines=['BuildLab · JONSBO Z20',new Date().toLocaleString('ru-RU'),el('#gridTime').textContent,
+   'Комната / CPU / GPU: '+climate.load.join(' / ')+' (°C, Вт, Вт)',
+   'Сзади / снизу: '+climate.env.wall+' / '+climate.env.gap+' мм',
+   'Стекло: '+(lab.open?'снято':'установлено'), 'Дно (задний, передний), крыша (задний, передний), сзади: '+[0,5,1,6,2].map(i=>lab.sign[i]*([1,6].includes(i)?-1:1)>0?'вдув':'выдув').join(', '),
+   'Дней после чистки: '+climate.env.days,'Фильтры (дно, крыша, задняя, передняя), мкм: '+climate.mesh.join(', '),
+   'Обороты (дно сзади, крыша сзади, задний, GPU сзади, БП, дно спереди, крыша спереди, GPU центр, GPU спереди): '+lab.rpm.join(', '),
+   'CPU / GPU: '+f.chips.map(fixed).join(' / ')+' °C','SSD / VRM / RAM / БП: '+f.parts.map(fixed).join(' / ')+' °C',
+   'Приток / вытяжка: '+fixed(f.inlet)+' / '+fixed(f.outlet)+' м³/ч','Индекс пыли: '+fixed(f.dust),
+   'Стена / стол: '+fixed(f.outside.wall)+' / '+fixed(f.outside.desk)+' °C',text.innerText,output.innerText,'Оценочная модель. Для проверки нужны измерения.']
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/plain;charset=utf-8'}))
+  a.download='BuildLab-report.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
+ return update
 }
