@@ -54,7 +54,7 @@ test('opens the 3D viewer and starts disassembly', async ({ page }) => {
   await expect(page.locator('#scene canvas[data-engine]')).toBeVisible();
   await expect(page.locator('#parts')).toContainText('Jonsbo Z20 White');
 
-  await page.getByRole('button', { name: 'Разобрать', exact: true }).click();
+  await page.getByRole('button', { name: 'Разобрать', exact: true }).press('Enter');
   await expect(page.getByRole('slider', { name: 'Этап сборки' })).toBeVisible();
   await expect(page.locator('#buildStage')).not.toBeEmpty();
   expect(errors).toEqual([]);
@@ -66,7 +66,7 @@ test('calculates intake and exhaust in the airflow view', async ({ page }) => {
 
   const [worker] = await Promise.all([
     page.waitForEvent('worker'),
-    page.locator('#air').click(),
+    page.locator('#air').press('Enter'),
   ]);
   expect(worker.url()).toBe(`${address}flow.js`);
   await expect(page.locator('#inlet')).toHaveText(/\d+\.\d м³\/ч/);
