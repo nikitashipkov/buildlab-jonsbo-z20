@@ -1,5 +1,5 @@
 // Steady finite-volume pressure network. Lengths in mm, pressure Pa, velocity m/s.
-function solve({rpm,sign,open,mesh=[],obstacles=[]}){
+function solve({rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=[]}){
  const X=46,Y=37,Z=23,S=X*Y,N=S*Z,step=[1,X,S],h=[370/X,295/Y,186/Z]
  const solid=new Uint8Array(N),loss=new Float32Array(N),fans=new Int8Array(N).fill(-1)
  const p=new Float64Array(N+1),g=new Float64Array(N*6),target=new Int32Array(N*6).fill(N),b=new Float64Array(N),diag=new Float64Array(N)
@@ -87,7 +87,45 @@ function solve({rpm,sign,open,mesh=[],obstacles=[]}){
   let speed=Math.hypot(vel[3*a],vel[3*a+1],vel[3*a+2]);peak=Math.max(peak,speed)
   if(speed>.04)seeds.push(a)
  }
- return {frontSupply,psu,dust,roof,bottom,faces,vel,solid,seeds,peak,inlet,outlet,err}
+ // Upwind heat transport. Internal faces exchange advected heat and
+ // effective mixing. Ambient inflow carries zero excess temperature.
+ const sources=[[],[],[],[]],heat=new Float64Array(N),rise=new Float64Array(N)
+ const links=new Float32Array(6*N),capacity=new Float64Array(N)
+ let mean=0,slow=0
+ for(const a of cells){
+  const x=(a%X-22.5)*h[0],y=(Math.floor(a/X)%Y-18)*h[1],z=(Math.floor(a/S)-11)*h[2]
+  if(x<85&&y>118&&Math.abs(z-22)<61)sources[0].push(a)
+  if(x<144&&y>=-76&&y< -52&&z>=-55&&z<=80)sources[1].push(a)
+  if(x>100&&x<155&&y>0&&y<100&&Math.abs(z)<60)sources[2].push(a)
+  if(x<70&&y>0&&y<90&&z< -25)sources[3].push(a)
+  mean+=p[a]
+  if(Math.hypot(...vel.subarray(a*3,a*3+3))<.05)slow++
+  capacity[a]=4/cells.length
+  for(let d=0;d<6;d++){
+   const m=6*a+d,l=d>>1
+   const incoming=Math.max(0,faces[m]*(d%2?-1:1))*h[(l+1)%3]*h[(l+2)%3]*.0012
+   const coupling=incoming+(target[m]===N?0:.006)
+   capacity[a]+=coupling
+   if(target[m]!==N)links[m]=coupling
+  }
+ }
+ const watts=[cpu,gpu,(cpu+gpu+25)/9,25]
+ for(const [i,zone] of sources.entries())for(const a of zone)heat[a]+=watts[i]/zone.length
+ let residual=0
+ for(let iteration=0;iteration<600;iteration++){
+  residual=0
+  for(const a of cells){
+   let energy=heat[a]
+   for(let m=a*6;m<a*6+6;m++)if(links[m])energy+=links[m]*rise[target[m]]
+   const change=energy/capacity[a]-rise[a]
+   rise[a]+=change
+   residual=Math.max(residual,Math.abs(change))
+  }
+  if(residual<.002)break
+ }
+ const temperature=Float32Array.from(rise,v=>room+v)
+ return {temperature,pressure:p,mean:mean/cells.length,slow:slow/cells.length,residual,
+frontSupply,psu,dust,roof,bottom,faces,vel,solid,seeds,peak,inlet,outlet,err}
 }
 if(typeof self!=='undefined')self.onmessage=e=>self.postMessage(solve(e.data))
 else module.exports=solve

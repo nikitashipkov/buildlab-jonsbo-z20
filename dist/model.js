@@ -6063,6 +6063,119 @@ id('#air').onclick=()=>mode(true);id('#build').onclick=()=>mode(false)
 
 const climate={mesh:[200,0,0,0],load:[23,95,260]}
 let reference=null
+const scopeLab={mode:'flow',x:19,y:18,z:14,points:[],cloud:[]}
+function setupScope(){
+ const s=scopeLab
+ for(const button of document.querySelectorAll('#layers button'))button.onclick=()=>{
+  s.mode=button.dataset.view;s.cloud=[];updateScope();paintFlow()
+ }
+ id('#depth').oninput=e=>{s.z=22-Number(e.target.value);s.cloud=[];updateScope();paintFlow()}
+ id('#puff').onclick=emitSmoke
+ let start
+ cd.addEventListener('pointerdown',e=>start=[e.clientX,e.clientY])
+ cd.addEventListener('pointerup',e=>{
+  if(!lab.wind||!lab.field||s.mode==='flow'||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return
+  const rect=lab.overlay.getBoundingClientRect()
+  let best=24
+  for(const [x,y,u,v] of s.points){
+   const distance=Math.hypot(e.clientX-rect.left-u,e.clientY-rect.top-v)
+   if(distance<best){best=distance;s.x=x;s.y=y}
+  }
+  if(best===24)return
+  updateScope()
+  if(s.mode==='smoke')emitSmoke()
+  paintFlow()
+ })
+ updateScope()
+}
+function emitSmoke(){
+ const s=scopeLab,f=lab.field
+ if(!f||s.a==null)return
+ if(lab.paused)id('#pause').click()
+ s.cloud=[]
+ for(let n=0;n<450;n++){
+  const i=s.x+Math.round(Math.random()*4-2),j=s.y+Math.round(Math.random()*4-2),k=s.z+Math.round(Math.random()*2-1)
+  if(i<0||i>=46||j<0||j>=37||k<0||k>=23||f.solid[i+j*46+k*1702])continue
+  const jitter=()=>Math.random()*.9-.45
+  s.cloud.push({x:(i-22.5+jitter())*370/46,y:(j-18+jitter())*295/37,z:(k-11+jitter())*186/23,path:[],age:5+Math.random()*2})
+ }
+}
+function updateScope(){
+ const s=scopeLab,f=lab.field,heat=s.mode==='heat',press=s.mode==='pressure',smoke=s.mode==='smoke'
+ for(const b of document.querySelectorAll('#layers button'))b.setAttribute('aria-pressed',String(b.dataset.view===s.mode))
+ id('#plane').hidden=s.mode==='flow'
+ id('#puff').hidden=!smoke
+ id('#depthValue').value=Math.round((22.5-s.z)*186/23)+' мм'
+ id('#pickHint').textContent=smoke?'Нажмите на срез для выпуска дыма':'Нажмите на срез для измерения'
+ const legend=id('#legend')
+ legend.firstChild.nodeValue=heat?'Воздух, °C':press?'Давление, Па':'Скорость, м/с'
+ s.colors=heat?['#2165de','#30e7d0','#ffd166','#fb493d']:press?['#467cff','#d8e6e9','#ff6b45']:['#238aff','#39ffe5','#ffca50']
+ legend.querySelector('div').style.background='linear-gradient(90deg,'+s.colors.join(',')+')'
+ id('#balance').textContent='';id('#probe').textContent='';s.cloud=[]
+ const ctx=id('#profile').getContext('2d')
+ ctx.clearRect(0,0,600,90)
+ id('#profileLabel').textContent=''
+ id('#puff').disabled=!f
+ if(!f)return
+ const velocity=a=>Math.hypot(f.vel[3*a],f.vel[3*a+1],f.vel[3*a+2])
+ const value=a=>heat?f.temperature[a]:press?f.pressure[a]:velocity(a)
+ const lo=heat?climate.load[0]:press?-1:0,hi=heat?lo+35:press?1:lab.limit
+ legend.querySelector('output').value=lo
+ id('#peak').textContent=hi.toFixed(1)+(press?'':'+')
+ id('#balance').innerHTML='<span>Среднее '+(f.mean>0?'+':'')+f.mean.toFixed(2)+' Па</span><span>Ниже 0,05 м/с · '+Math.round(100*f.slow)+'%</span>'
+ if(s.mode==='flow')return
+ const rgb=s.colors.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)))
+ s.tiles=[];s.a=null
+ let best=Infinity
+ for(let j=0;j<37;j++)for(let i=0;i<46;i++){
+  const a=i+46*j+1702*s.z
+  if(f.solid[a])continue
+  const t=Math.max(0,Math.min(.99999,(value(a)-lo)/(hi-lo)))*(rgb.length-1),k=Math.floor(t)
+  const color=rgb[k].map((c,m)=>Math.round(c+(rgb[k+1][m]-c)*(t-k)))
+  s.tiles.push([i,j,'rgb('+color.join(',')+')'])
+  const distance=(i-s.x)**2+(j-s.y)**2
+  if(distance<best){best=distance;s.a=a}
+ }
+ if(s.a==null)return
+ const a=s.a
+ s.x=a%46;s.y=Math.floor(a/46)%37
+ id('#probe').innerHTML=[f.temperature[a].toFixed(1)+' °C',f.pressure[a].toFixed(2)+' Па',velocity(a).toFixed(2)+' м/с'].map(x=>'<span>'+x+'</span>').join('')
+ id('#profileLabel').textContent='Сзади → спереди · '+legend.firstChild.nodeValue+' на высоте зонда'
+ for(let i=0;i<46;i++){
+  const b=a-s.x+i
+  if(f.solid[b])continue
+  const v=Math.max(0,Math.min(1,(value(b)-lo)/(hi-lo)))
+  const zero=(0-lo)/(hi-lo)
+  ctx.fillStyle=i===s.x?'white':press&&v<zero?'#6997ff':press?'#ff8b67':'#55dbdd'
+  ctx.fillRect(i*13,press?45:89,11,press?(zero-v)*88:-Math.max(2,v*88))
+ }
+}
+function renderScope(ctx,w,h){
+ const s=scopeLab
+ if(s.mode==='flow')return
+ const point=new K(),coords=[]
+ for(let j=0;j<=37;j++)for(let i=0;i<=46;i++){
+  point.set((i-23)*370/46,(j-18.5)*295/37,(s.z-11)*186/23).project(od)
+  coords.push([(1+point.x)*w/2,(1-point.y)*h/2])
+ }
+ s.points=[]
+ ctx.save()
+ ctx.globalAlpha=s.mode==='smoke'?.22:.78
+ let marker
+ for(const [i,j,color] of s.tiles){
+  const n=i+j*47,u=(coords[n][0]+coords[n+48][0])/2,v=(coords[n][1]+coords[n+48][1])/2
+  s.points.push([i,j,u,v])
+  if(i===s.x&&j===s.y)marker=[u,v]
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...coords[n]);ctx.lineTo(...coords[n+1]);ctx.lineTo(...coords[n+48]);ctx.lineTo(...coords[n+47]);ctx.closePath();ctx.fill()
+ }
+ if(marker){
+  ctx.globalAlpha=1;ctx.beginPath();ctx.arc(...marker,7,0,Math.PI*2)
+  ctx.strokeStyle='#07121b';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()
+ }
+ ctx.restore()
+}
+setupScope()
+
 function climateControls(){
  const panel=id('#filters')
  panel.innerHTML='<div class="row"><b>Пылевые фильтры</b><button id="clearMesh">Снять все</button></div>'
@@ -6076,7 +6189,7 @@ function climateControls(){
   Object.assign(input,{min,max,step,value:values[i]})
   input.setAttribute('aria-label',name)
   function show(){el.querySelector('output').value=values[i]?values[i]+unit:'Без сетки'}
-  input.oninput=()=>{values[i]=+input.value;show();if(parent===loads)thermal();else calculate()}
+  input.oninput=()=>{values[i]=+input.value;show();calculate()}
   show();parent.append(el)
  }
  ;['Дно','Крыша','Задняя стенка','Передняя стенка'].forEach((n,i)=>range(panel,n,climate.mesh,i,0,600,50,' мкм'))
@@ -6130,7 +6243,7 @@ function controls(){
 }
 controls()
 id('#defaults').onclick=()=>{
- climate.mesh=[200,0,0,0];climate.load=[23,95,260];reference=null;climateControls()
+ scopeLab.mode="flow";scopeLab.z=14;id("#depth").value=8;climate.mesh=[200,0,0,0];climate.load=[23,95,260];reference=null;climateControls()
  lab.rpm=[1000,1200,900,1100,900];lab.sign=[1,1,-1,1,-1];controls()
  if(lab.open)id('#glass').click();else calculate()
 }
@@ -6138,6 +6251,7 @@ id('#pause').onclick=()=>{lab.paused=!lab.paused;id('#pause').textContent=lab.pa
 function calculate(){
  clearTimeout(lab.timer);lab.worker?.terminate();lab.field=null
  thermal()
+ updateScope()
  id('#status').textContent='Расчёт поля давления…';id('#inlet').textContent=id('#outlet').textContent='…'
  paintFlow()
  lab.timer=setTimeout(()=>{
@@ -6151,18 +6265,19 @@ function calculate(){
    id('#status').textContent=f.peak?'Оценка на сетке ≈ 8 мм · '+(lab.open?'без стекла':'со стеклом'):'Все вентиляторы остановлены'
    lab.limit=Math.max(.1,Math.min(2,Math.ceil(f.peak*2)/2))
    id('#peak').textContent=lab.limit.toFixed(1)+(f.peak>lab.limit?'+':'')
-   lab.particles=Array.from({length:850},()=>({age:0}))
+   updateScope();lab.particles=Array.from({length:850},()=>({age:0}))
    for(let j=0;j<12;j++)advance(.028)
    Lf()
   }
-  let {rpm,sign,open,obstacles}=lab;worker.postMessage({mesh:climate.mesh,rpm,sign,open,obstacles})
+  let {rpm,sign,open,obstacles}=lab;worker.postMessage({load:climate.load,mesh:climate.mesh,rpm,sign,open,obstacles})
  },130)
 }
 function advance(dt){
  let f=lab.field
- if(!f?.seeds.length)return
- for(let p of lab.particles){
+ if(!f||(!f.seeds.length&&scopeLab.mode!=="smoke"))return
+ for(let p of scopeLab.mode==="smoke"?scopeLab.cloud:lab.particles){
   if(p.age<=0){
+   if(scopeLab.mode==="smoke")continue
    let a=f.seeds[Math.floor(Math.random()*f.seeds.length)]
    p.x=(a%46+.5-23)*370/46;p.y=(Math.floor(a/46)%37-18)*295/37;p.z=(Math.floor(a/1702)-11)*186/23
    p.age=.4+Math.random()*2;p.path=[]
@@ -6182,14 +6297,17 @@ function paintFlow(){
  let c=lab.overlay,w=cd.clientWidth,h=cd.clientHeight,ctx=c.getContext('2d')
  if(w!==c.width||h!==c.height){c.width=w;c.height=h}
  ctx.clearRect(0,0,w,h)
- if(!lab.wind||!lab.field?.seeds.length)return
+ if(!lab.wind||!lab.field)return
  ctx.fillStyle='rgba(4,12,24,.34)';ctx.fillRect(0,0,w,h)
+ renderScope(ctx,w,h)
+ if(scopeLab.mode==='heat'||scopeLab.mode==='pressure')return
  ctx.lineCap='round';ctx.lineWidth=1.6
  let pt=new K
- for(let p of lab.particles){
+ for(let p of scopeLab.mode==="smoke"?scopeLab.cloud:lab.particles){
   if(!p.path?.length||p.age<=0)continue
   let color=Math.min(1,p.speed/lab.limit)
   ctx.strokeStyle=color<.5?'rgb('+Math.round(35+44*color)+','+Math.round(138+234*color)+','+Math.round(255-52*color)+')':'rgb('+Math.round(57+396*(color-.5))+','+Math.round(255-106*(color-.5))+','+Math.round(229-298*(color-.5))+')'
+  if(scopeLab.mode==="smoke"){const v=pt.copy(p.path.at(-1)).project(od);ctx.globalAlpha=.13;ctx.fillStyle="#eafaff";ctx.beginPath();ctx.arc((1+v.x)*w/2,(1-v.y)*h/2,5,0,Math.PI*2);ctx.fill();continue}
   ctx.globalAlpha=.75;ctx.beginPath()
   let x,y
   for(let v of p.path){pt.copy(v).project(od);x=(1+pt.x)*w/2;y=(1-pt.y)*h/2;ctx.lineTo(x,y)}

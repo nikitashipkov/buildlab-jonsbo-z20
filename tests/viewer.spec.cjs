@@ -87,3 +87,18 @@ test('PSU drives airflow independently and responds to the front mesh', () => {
   expect(run(1800, 100).frontSupply).toBeLessThan(high.frontSupply);
   expect(Math.abs(high.inlet - high.outlet)).toBeLessThan(0.02);
 });
+
+test('heat and pressure fields respond to load and preserve ambient offsets', () => {
+  const solve = require('../dist/flow.js');
+  const run = (room, gpu) => solve({
+    rpm: [1000, 1200, 900, 1100, 900], sign: [1, 1, -1, 1, -1], load: [room, 95, gpu],
+  });
+  const base = run(23, 260);
+  const hot = run(30, 260);
+  const idle = run(23, 30);
+  expect(Math.max(...base.pressure)).toBeGreaterThan(0);
+  expect(Math.min(...base.pressure)).toBeLessThan(0);
+  expect(Math.max(...hot.temperature) - Math.max(...base.temperature)).toBeCloseTo(7);
+  expect(Math.max(...idle.temperature)).toBeLessThan(Math.max(...base.temperature));
+  expect(base.residual).toBeLessThan(.003);
+});
