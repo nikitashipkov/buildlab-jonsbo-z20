@@ -190,3 +190,42 @@ body.sequence nav{display:none}
 #flow #plane output{color:#88efed}
 #flow #layers button:hover{outline:1px solid #65cfcb}
 #filters #clearMesh{color:#16545a;background:#e4f6f5;padding:6px;border-radius:6px}
+#bench,.badge{display:none}
+.wind #bench{display:block;background:#101924;color:#edf4fc;padding:12px 20px;font-size:12px;min-width:0}
+@media(min-width:981px){
+ .wind main{grid-template-rows:minmax(430px,1fr) 186px;min-height:616px}
+ .wind aside{grid-area:1/2/3/3}
+ .wind section{grid-area:1/1}
+ .wind #bench{grid-area:2/1}
+ .wind #scene{inset:13% 0 15%}
+ .wind nav{bottom:2%}
+}
+.wind .badge{display:block;position:absolute;transform:translate(-50%,-50%);pointer-events:none;background:#07101ee6;border:1px solid currentColor;border-radius:6px;padding:4px 7px;font:600 11px monospace;white-space:nowrap}
+#badge0,#bench b:first-child{color:#ff9361}
+#badge1,#bench b:nth-child(2){color:#54e2dd}
+#badge2,#bench b:nth-child(3){color:#8eafff}
+#traceTitle{color:#edce71}
+.toolbar,.readouts{display:flex;align-items:center;gap:6px}
+.toolbar>*{min-width:0}
+.readouts{justify-content:space-between;font-size:11px;color:#bed0e5;margin:6px 0}
+#trace{display:block;width:100%;height:85px}
+#bench button,#bench select,#settings select,#settings button,#rigs button,#rigs select,#rigName{padding:7px 9px;border-radius:7px;background:#253549;color:white;font:600 12px inherit;border:1px solid #48586a;cursor:pointer}
+#bench #run{background:#ff632d;border-color:#ff632d;font-weight:700}
+#clock{font:600 14px monospace;margin:0 6px}
+#scenario{margin-left:auto}
+#settings .toolbar select,#rigs select{flex:1}
+#rigs .toolbar,#speed{margin:10px 0}
+#curve label,#loads label{color:#354458}
+#stopFan{width:auto}
+#knots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;margin:10px 0}
+#knots input{display:block;margin:8px 0}
+#rigName{background:white;color:#1b2735;width:100%}
+.focusLab header{display:none}
+@media(max-width:680px){
+ .wind #bench{padding:10px}
+ #bench button,#bench select{font-size:11px;padding:7px 5px}
+ #clock{margin:0;font-size:12px}
+ .readouts{font-size:10px;flex-wrap:wrap}
+ #trace{height:65px}
+ .wind .badge{font-size:9px;padding:3px}
+}

@@ -7,6 +7,7 @@ function solve({rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=
  // Face order: rear, front, bottom, roof, fixed wall, glass.
  const aperture=[mesh[2],mesh[3],mesh[0],mesh[1],0,0]
  const resistance=aperture.map(a=>a?((1+80/a)**2-1)*3:0)
+ const channels=[2,1,6,0,5,3,7,8,4]
  const cells=[]
  for(let k=0;k<Z;k++)for(let j=0;j<Y;j++)for(let i=0;i<X;i++){
   let a=i+j*X+k*S,x=(i+.5-X/2)*h[0],y=(j+.5-Y/2)*h[1],z=(k+.5-Z/2)*h[2]
@@ -47,7 +48,7 @@ function solve({rpm,sign,open,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=
     target[m]=q
     let R=.24+(loss[a]+loss[q])*.5,n=fans[positive?a:q]
     if(n>=0&&centers[n][0]===l){
-     let group=centers[n][5],ratio=(rpm[group]??0)/1800,dp=(group===4?16:group===3?10:21.575)*ratio**2*(group===4?-1:sign[group])
+     let group=centers[n][5],channel=channels[n],ratio=(rpm[channel]??rpm[group]??0)/1800,dp=(group===4?16:group===3?10:21.575)*ratio**2*(group===4?-1:(sign[channel]??sign[group]))
      R+=Math.max(1.7,ratio*(group===3?5:7.54))
      if(positive)drives[a*3+l]=dp
      b[a]+=(positive?-1:1)*dp*area/R

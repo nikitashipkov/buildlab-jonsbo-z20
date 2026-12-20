@@ -103,3 +103,49 @@ test('heat and pressure fields respond to load and preserve ambient offsets', ()
   expect(Math.max(...idle.temperature)).toBeLessThan(Math.max(...base.temperature));
   expect(base.residual).toBeLessThan(.003);
 });
+
+test('bench records warmup, switches loads and restores independent fan settings', async ({page}) => {
+  test.setTimeout(150000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(address);
+  await page.locator('#air').press('Enter');
+  await expect(page.locator('#rotor option')).toHaveCount(9);
+  await page.locator('#scenario').selectOption('4');
+  await expect(page.locator('#watts')).toContainText('160 Вт');
+  await page.locator('#rotor').selectOption('5');
+  await page.locator('#speed').press('Home');
+  await expect(page.locator('#actual')).toHaveText('0 об/мин');
+  await page.locator('#rotor').selectOption('0');
+  await expect(page.locator('#actual')).toHaveText('1000 об/мин');
+  await page.locator('#rigs summary').click();
+  await page.locator('#rigName').fill('Стенд');
+  await page.locator('#saveRig').click();
+  await page.locator('#scenario').selectOption('0');
+  await expect(page.locator('#inlet')).toHaveText(/м³/);
+  await page.locator('#rate').selectOption('20');
+  await page.locator('#run').click();
+  await expect(page.locator('#clock')).not.toHaveText('0:00');
+  await page.locator('#run').click();
+  await expect(page.locator('#run')).toHaveText('Продолжить');
+  await page.locator('#source').selectOption({index:3});
+  await page.locator('#stopFan').check();
+  await expect(page.locator('#actual')).toHaveText('0 об/мин');
+  await page.reload();
+  await page.locator('#air').press('Enter');
+  await page.locator('#rigs summary').click();
+  await page.locator('#saved').selectOption('Стенд');
+  await page.locator('#applyRig').click();
+  await expect(page.locator('#scenario')).toHaveValue('4');
+  await page.locator('#rotor').selectOption('5');
+  await expect(page.locator('#actual')).toHaveText('0 об/мин');
+  expect(errors).toEqual([]);
+});
+
+test('front bottom fan can reverse independently', () => {
+  const solve = require('../dist/flow.js');
+  const run = direction => solve({rpm:[0,0,0,0,0,1200,0,0,0], sign:[1,1,-1,1,-1,direction,1,1,1]});
+  const intake = run(1), exhaust = run(-1);
+  expect(intake.inlet).toBeGreaterThan(0);
+  expect(intake.bottom).toBeGreaterThan(exhaust.bottom);
+});

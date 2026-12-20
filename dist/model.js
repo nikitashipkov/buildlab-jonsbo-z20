@@ -5672,7 +5672,7 @@ function prepareLab(){
  const overlay=document.createElement('canvas')
  overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
  cd.append(overlay)
- lab={overlay,open:false,wind:false,spread:false,orig:new Map,obstacles:[],rpm:[1000,1200,900,1100,900],sign:[1,1,-1,1,-1],particles:[]}
+ lab={overlay,open:false,wind:false,spread:false,orig:new Map,obstacles:[],rpm:[1000,1200,900,1100,900,1000,1200,1100,1100],sign:[1,1,-1,1,-1,1,1,1,1],particles:[]}
  for(let [key,items] of Object.entries(Ld))for(let item of items){
   lab.orig.set(item,item.position.clone())
   if(['board','ram','cpu'].includes(key)&&!item.isSprite){
@@ -6091,7 +6091,7 @@ function setupScope(){
 function emitSmoke(){
  const s=scopeLab,f=lab.field
  if(!f||s.a==null)return
- if(lab.paused)id('#pause').click()
+ if(lab.paused)id('#run').click()
  s.cloud=[]
  for(let n=0;n<450;n++){
   const i=s.x+Math.round(Math.random()*4-2),j=s.y+Math.round(Math.random()*4-2),k=s.z+Math.round(Math.random()*2-1)
@@ -6203,14 +6203,15 @@ function thermal(){
  id('#psuPath').textContent=f&&f.psu<-.05?'Сверху → вперёд':f&&Math.abs(f.psu)<.05?'Нет потока':'Спереди → вверх'
  const values=[]
  if(f){
-  const exhaust=lab.sign[1]>0
+  const exhaust=([1,6].reduce((n,i)=>n+(lab.sign[i]>0?lab.rpm[i]:0),0)/Math.max(1,lab.rpm[1]+lab.rpm[6]))
   // Separate the supply's direct bypass from the main cooling flow.
   const bypass=Math.max(0,Math.min(f.psu,f.frontSupply))
   const waste=(cpu+gpu+25)/9
-  const rise=(gpu+25+cpu*(exhaust?.12:1)+waste/(1+bypass/4))/(4+(f.inlet-bypass)/3)
-  values.push(room+(exhaust?rise:rise*.15)+cpu*(.21+9/(32+f.roof)),
-   room+rise/(1+f.bottom/90)+gpu*(.085+120/(500+lab.rpm[3])),f.dust)
+  const rise=(gpu+25+cpu*(1-.88*exhaust)+waste/(1+bypass/4))/(4+(f.inlet-bypass)/3)
+  values.push(room+(rise*(.15+.85*exhaust))+cpu*(.21+9/(32+f.roof)),
+   room+rise/(1+f.bottom/90)+gpu*(.085+120/(500+(lab.rpm[3]+lab.rpm[7]+lab.rpm[8])/3)),f.dust)
  }
+ benchUI.update(values)
  button.textContent=reference?'Убрать сравнение':'Запомнить для сравнения'
  button.onclick=()=>{reference=reference?null:values;thermal()}
  id('#thermal').innerHTML=['CPU','GPU','Пыль'].map((name,i)=>{
@@ -6220,36 +6221,33 @@ function thermal(){
  }).join('')+'<small>Оценка · °C и индекс притока пыли</small>'
 }
 climateControls()
+
+import {createBench} from './bench.js'
 function controls(){
- let box=id('#settings');box.replaceChildren()
- ;['Снизу × 2','Сверху × 2','Сзади','Видеокарта × 3','Блок питания'].forEach((name,i)=>{
-  let wrap=document.createElement('div')
-  wrap.innerHTML='<div class="row"><b>'+name+'</b>'+(i<3?'<button></button>':'')+'<output></output></div><input type="range" min="0" step="50" max="'+(i===3?2400:1800)+'" aria-label="'+name+' · об/мин">'
-  let slider=wrap.querySelector('input'),out=wrap.querySelector('output'),btn=wrap.querySelector('button')
-  function refresh(){
-   slider.value=lab.rpm[i];out.value=lab.rpm[i]+' об/мин'
-   if(i<3)for(let f of (i===0?[3,4]:i===1?[1,2]:[0])){
-    const fan=Ld.fans[f]
-    fan.rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
-    sd.shadowMap.needsUpdate=true
-   }
-   if(btn)btn.textContent=lab.sign[i]*(i===1?-1:1)>0?'Вдув':'Выдув'
-  }
-  refresh()
-  slider.oninput=()=>{lab.rpm[i]=+slider.value;refresh();calculate()}
-  if(btn)btn.onclick=()=>{lab.sign[i]*=-1;refresh();calculate()}
-  box.append(wrap)
- })
+ for(const [f,i] of [2,1,6,0,5].entries()){
+  Ld.fans[f].rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
+ }
+ sd.shadowMap.needsUpdate=true
+ climateControls()
 }
+for(let k=0;k<3;k++){
+ const tag=document.createElement('span')
+ tag.className='badge';tag.id='badge'+k;cd.append(tag)
+}
+const benchUI=createBench({lab,climate,calculate,refresh:controls,project:pos=>{
+ const p=new K(...pos).project(od)
+ return [50*(1+p.x),50*(1-p.y)]
+}})
 controls()
 id('#defaults').onclick=()=>{
  scopeLab.mode="flow";scopeLab.z=14;id("#depth").value=8;climate.mesh=[200,0,0,0];climate.load=[23,95,260];reference=null;climateControls()
- lab.rpm=[1000,1200,900,1100,900];lab.sign=[1,1,-1,1,-1];controls()
+ lab.rpm=[1000,1200,900,1100,900,1000,1200,1100,1100];lab.sign=[1,1,-1,1,-1,1,1,1,1];benchUI.reset();controls()
  if(lab.open)id('#glass').click();else calculate()
 }
-id('#pause').onclick=()=>{lab.paused=!lab.paused;id('#pause').textContent=lab.paused?'Продолжить':'Пауза'}
-function calculate(){
- clearTimeout(lab.timer);lab.worker?.terminate();lab.field=null
+
+function calculate(background=false){
+ lab.pending=true
+ clearTimeout(lab.timer);lab.worker?.terminate();if(!background)lab.field=null
  thermal()
  updateScope()
  id('#status').textContent='Расчёт поля давления…';id('#inlet').textContent=id('#outlet').textContent='…'
@@ -6260,7 +6258,7 @@ function calculate(){
   worker.onerror=()=>id('#status').textContent='Ошибка расчёта. Попробуйте сбросить настройки.'
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return
-   worker.terminate();lab.field=f;thermal()
+   worker.terminate();lab.field=f;lab.pending=false;thermal()
    for(let k of ['inlet','outlet'])id('#'+k).textContent=f[k].toFixed(1)+' м³/ч'
    id('#status').textContent=f.peak?'Оценка на сетке ≈ 8 мм · '+(lab.open?'без стекла':'со стеклом'):'Все вентиляторы остановлены'
    lab.limit=Math.max(.1,Math.min(2,Math.ceil(f.peak*2)/2))
@@ -6299,6 +6297,7 @@ function paintFlow(){
  ctx.clearRect(0,0,w,h)
  if(!lab.wind||!lab.field)return
  ctx.fillStyle='rgba(4,12,24,.34)';ctx.fillRect(0,0,w,h)
+ benchUI.place()
  renderScope(ctx,w,h)
  if(scopeLab.mode==='heat'||scopeLab.mode==='pressure')return
  ctx.lineCap='round';ctx.lineWidth=1.6
@@ -6322,7 +6321,7 @@ function animate(now){
  if(!lab.wind||lab.paused||now-lastTime<31)return
  let dt=Math.min(.06,(now-lastTime)/1000);lastTime=now
  for(let i=0;i<rotating.length;i++){
-  let g=[2,1,1,0,0,4,3,3,3][i]
+  let g=[2,1,6,0,5,4,3,7,8][i]
   rotating[i].rotation.z+=dt*lab.rpm[g]*lab.sign[g]*.003
  }
  advance(dt)
