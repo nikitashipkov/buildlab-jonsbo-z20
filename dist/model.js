@@ -5330,7 +5330,7 @@ function punches(ctx){
  ctx.fillStyle="#fff"
 }
 // The fine dust screen is a perforated alpha mask, separate from the stamped shell.
-import './side.js?v=0.6.3'
+import './side.js?v=0.7.0'
 const sideGrid=globalThis.z20SidePanel
 function sideCover(z){
  const {width,height,pitch}=sideGrid
@@ -6105,6 +6105,7 @@ id('#air').onclick=()=>mode(true);id('#build').onclick=()=>mode(false)
 const climate={env:{},mesh:[200,0,0,0,150],load:[23,95,260]}
 let reference=null
 const scopeLab={mode:'flow',x:19,y:18,z:14,points:[],cloud:[]}
+function surroundings(){return globalThis.z20Placement(climate.env)}
 function setupScope(){
  const s=scopeLab
  for(const button of document.querySelectorAll('#layers button'))button.onclick=()=>{
@@ -6116,7 +6117,7 @@ function setupScope(){
   const f=lab.field,d=Number(b.dataset.source)
   if(!f)return
   const jet=[...f.outside.intakes,...f.outside.jets].filter(j=>j.d===d).sort((a,b)=>b.q-a.q)[0]
-  smokeSource(jet?jet.path[jet.intake?3:6].slice():[[-185-Math.min(60,climate.env.wall*.5),0,0],[235,0,0],[0,-147.5-climate.env.gap/2,0],[0,205,0],null,[0,0,145]][d])
+  smokeSource(jet?jet.path[jet.intake?3:6].slice():[[-185-Math.min(60,climate.env.wall*.5),0,0],[235,0,0],[0,-147.5-surroundings().gap/2,0],[0,Math.min(205,surroundings().roof),0],null,[0,0,145]][d])
  }
  let start
  cd.addEventListener('pointerdown',e=>start=[e.clientX,e.clientY])
@@ -6151,10 +6152,10 @@ function smokeSource(point){
   if(best<70)routes.push({jet,index,weight:Math.sqrt(jet.q)/(1+(best/18)**4)})
  }
  const sum=routes.reduce((n,r)=>n+r.weight,0)
- const wall=-185-climate.env.wall,desk=-147.5-climate.env.gap
+ const wall=-185-climate.env.wall,desk=surroundings().base
  for(let i=0;i<280;i++){
   const origin=point.map(n=>n+(Math.random()-.5)*16)
-  origin[0]=Math.max(wall,origin[0]);origin[1]=Math.max(desk,origin[1])
+  origin[0]=Math.max(wall,origin[0]);origin[1]=Math.min(surroundings().roof,Math.max(desk,origin[1]))
   let pick=Math.random()*(sum+.012)
   const route=routes.find(r=>(pick-=r.weight)<=0)
   s.cloud.push({outside:true,route,origin,delay:Math.random()*.55,elapsed:0,age:8+Math.random()*3,
@@ -6205,8 +6206,8 @@ function pickOutside(s,x,y,w,h){
   smokeSource(nearest.slice());return true
  }
  if(!point||Math.abs(point.x)<=185&&Math.abs(point.y)<=147.5)return false
- if(point.y< -147.5-climate.env.gap||point.x< -185-climate.env.wall){
-  id('#pickHint').textContent='Выберите место над столом и перед стеной';return true
+ if(point.y<surroundings().base||point.y>surroundings().roof||point.x< -185-climate.env.wall){
+  id('#pickHint').textContent='Выберите свободное место перед стеной';return true
  }
  smokeSource(point.toArray());return true
 }
@@ -6362,7 +6363,7 @@ function thermal(){
 }
 climateControls()
 
-import {createBench} from './bench.js?v=0.6.3'
+import {createBench} from './bench.js?v=0.7.0'
 function controls(){
  for(const [f,i] of [2,1,6,0,5].entries()){
   Ld.fans[f].rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
@@ -6396,7 +6397,7 @@ function calculate(background=false){
  paintFlow()
  lab.timer=setTimeout(()=>{
   if(!lab.wind)return
-  let worker=lab.worker=new Worker('./flow.js?v=0.6.3')
+  let worker=lab.worker=new Worker('./flow.js?v=0.7.0')
   worker.onerror=()=>{lab.pending=false;id('#reportMeta').textContent=id('#status').textContent='Не удалось рассчитать поток. Обновите страницу.'}
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return
@@ -6469,11 +6470,24 @@ function updateOutlets(){
 function drawExterior(ctx,w,h){
  const {jets,intakes,wall,desk,discharge}=lab.field.outside,env=climate.env
  const v=new K(),project=p=>{v.set(...p).project(od);return [(1+v.x)*w/2,(1-v.y)*h/2]}
- const x=-185-env.wall,y=-147.5-env.gap
+ const m=surroundings(),x=-185-env.wall,y=m.base
  ctx.save();ctx.lineJoin='round';ctx.lineCap='round'
- for(const [a,b,temp] of [[[x,y,0],[x,340,0],wall],[[x,y,0],[390,y,0],desk]]){
+ const limits=[[[x,y,0],[x,Math.min(520,m.roof),0],wall],[[x,y,0],[390,y,0],m.hung?climate.load[0]:desk]]
+ if(m.hung)limits.push([[x,m.roof,0],[390,m.roof,0],desk])
+ for(const [a,b,temp] of limits){
   ctx.strokeStyle=temp-climate.load[0]>2?'#ff9b64':'#93b7ce';ctx.lineWidth=2;ctx.globalAlpha=.6
   ctx.beginPath();ctx.moveTo(...project(a));ctx.lineTo(...project(b));ctx.stroke()
+ }
+ if(m.hung){
+  const strip=(a,b,y,z1,z2)=>{
+   ctx.globalAlpha=.62;ctx.fillStyle='#ffae66';ctx.strokeStyle='#ffd2a3';ctx.lineWidth=2.5
+   ctx.beginPath();ctx.moveTo(...project([a,y,z1]))
+   for(const p of [[a,y,z2],[b,y,z2],[b,y,z1]])ctx.lineTo(...project(p))
+   ctx.closePath();ctx.fill();ctx.stroke()
+  }
+  for(const [a,b] of m.bars)strip(a,b,m.plate,-100,100)
+  for(const z of [-100,75])strip(m.offset-125,m.offset+125,m.plate,z,z+25)
+  if(m.bar)strip(m.offset-m.bar/2,m.offset+m.bar/2,148,-100,100)
  }
  const arrows=[]
  for(const jet of [...jets,...intakes]){
@@ -6524,7 +6538,7 @@ function followDischarge(p,f,d,dt){
  const t=p.progress*16,n=Math.floor(t),a=jet.path[n],b=jet.path[n+1]
  const point=a.map((c,i)=>c+(b[i]-c)*(t-n)+p.offset[i]*(1-p.progress))
  point[0]=Math.max(point[0],-185-climate.env.wall)
- point[1]=Math.max(point[1],-147.5-climate.env.gap)
+ point[1]=Math.min(surroundings().roof,Math.max(point[1],surroundings().base))
  p.path.push(new K(...point));if(p.path.length>9)p.path.shift()
  p.age=1-p.progress
 }

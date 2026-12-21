@@ -226,7 +226,7 @@ test('report deep link loads measured results and exports them on mobile', async
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:376,height:820});
-  await page.goto(address+'?v=0.6.3#report');
+  await page.goto(address+'?v=0.7.0#report');
   await expect(page.locator('#reportSheet')).toBeVisible();
   await expect(page.locator('#reportNumbers b')).toHaveCount(4);
   await expect(page.locator('#findings')).toContainText('Пик воздуха');
@@ -386,4 +386,44 @@ test('inner side filter traps dust only on the removable mesh panel',()=>{
   const opts={sideMesh:false,open,env:{days:180}};
   expect(run(150,opts).dust).toEqual(run(0,opts).dust);
  }
+});
+
+test('mount plate, local gaps and overhead tabletop affect the field',()=>{
+ const solve=require('../dist/flow.js'),placement=require('../dist/mount.js');
+ const m=placement({hung:true});
+ expect(m.access(2,0,0,8,8)).toBe(1);
+ expect(m.access(2,35,0,8,8)).toBe(0);
+ expect(m.access(3,0,0,8,8)).toBe(0);
+ const run=env=>solve({env:{hung:true,...env},sideMesh:true,mesh:[200,0,0,0,150],rpm:[1000,1200,900,1100,900],sign:[1,1,-1,1,-1]});
+ const contact=run({top:45}),raised=run({space:20,top:45}),clear=run({space:20,top:250});
+ expect(raised.bottom).toBeGreaterThan(contact.bottom);
+ expect(clear.recycled).toBeLessThan(raised.recycled);
+ for(const jet of [...contact.outside.intakes,...contact.outside.jets])
+  expect(jet.path.every(([x,y])=>x>=-385&&y<=192.5&&y>=-347.5)).toBe(true);
+});
+
+test('mount comparison works from both placements', async({page})=>{
+ test.setTimeout(180000);
+ await page.setViewportSize({width:782,height:880});
+ await page.goto(address);
+ await page.locator('#glass').selectOption('mesh');
+ await page.locator('#air').press('Enter');
+ await page.locator('#mountLab summary').first().press('Enter');
+ const compare=page.locator('#compareMount');
+ await expect(compare).toBeEnabled({timeout:60000});
+ await compare.press('Enter');
+ const table=page.locator('#mountResult table');
+ await expect(table).toBeVisible();
+ const initial=await table.textContent();
+ await page.locator('[data-mount="1"]').press('Enter');
+ await expect(compare).toBeEnabled({timeout:60000});
+ await compare.press('Enter');
+ await expect(table).toHaveText(initial);
+ await page.locator('#mountLab').evaluate(e=>e.scrollIntoView({block:'center'}));
+ await page.screenshot({path:'test-results/mount.png'});
+ await page.setViewportSize({width:376,height:820});
+ await expect.poll(()=>table.evaluate(e=>e.offsetWidth-e.parentElement.clientWidth)).toBeLessThanOrEqual(1);
+ await page.locator('#mountLab details summary').press('Enter');
+ await page.locator('#env-space').press('ArrowRight');
+ await expect(table).toHaveCount(0);
 });

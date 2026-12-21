@@ -1,4 +1,5 @@
-import { setupListening } from './sound.js?v=0.6.3'
+import './mount.js?v=0.7.0'
+import { setupListening } from './sound.js?v=0.7.0'
 // Fan indices follow the original five groups, then the second and third rotors.
 export function createBench({lab,climate,calculate,refresh,project,camera}) {
  const el=s=>document.querySelector(s)
@@ -217,13 +218,68 @@ function noiseLevel(rpm){
 function createMaintenance({lab,climate,calculate,apply}){
  const el=s=>document.querySelector(s)
  const env=climate.env
- const defaults={fine:false,days:0,hours:8,pollution:1,wall:200,gap:20,rad:1,offset:[0,0]}
+ const defaults={fine:false,days:0,hours:8,pollution:1,hung:false,top:120,floor:200,space:0,shift:0,slot:18,bar:60,wall:200,gap:20,rad:1,offset:[0,0]}
  const inputs=[]
  let worker,results=[],rows=[],activeKey=''
+ let pairWorker,pairKey=''
+ const pairButton=el('#compareMount'),pairOutput=el('#mountResult')
+ function cancelPair(){
+  pairWorker?.terminate();pairWorker=null
+  pairOutput.replaceChildren();pairButton.textContent='Сравнить при тех же оборотах'
+ }
+ for(const button of document.querySelectorAll('[data-mount]'))button.onclick=()=>{
+  env.hung=!!Number(button.dataset.mount);change()
+ }
+ function placementUI(){
+  el('#mountName').textContent=env.hung?'На подвесе':'На столе'
+  for(const button of document.querySelectorAll('[data-mount]'))button.setAttribute('aria-pressed',String(env.hung===!!Number(button.dataset.mount)))
+  const m=globalThis.z20Placement(env),Y=m.hung?112+m.space*.45:112+env.gap*.45
+  const x=v=>170+v*.54
+  const beam=(a,b,y)=>'<rect x="'+x(a)+'" width="'+(b-a)*.54+'" y="'+y+'" height="5" rx="1" fill="#ffb16e"/>'
+  const plate=m.bars.map(([a,b])=>beam(a,b,Y)).join('')
+  el('#mountScene').innerHTML=`<svg viewBox="0 0 340 164" role="img" aria-label="Схема корпуса сбоку. Оранжевым показаны опора и прижим">
+   <rect x="70" y="46" width="200" height="66" rx="6" fill="#214361" stroke="#7195af"/>
+   <g font-size="12" fill="#d9eeff" text-anchor="middle">
+   <text x="170" y="76">${m.hung?'Опора · 250 × 200 мм':'Корпус · 370 мм'}</text>
+   <text x="170" y="94" fill="#89efdd">${m.hung?'Зазор до опоры '+m.space:'Зазор снизу '+env.gap} мм</text>
+   ${m.hung?`<path d="M15 8H325M15 155H325" stroke="#93b9ce" stroke-width="4"/>
+   <text x="170" y="29">До столешницы · ${m.top} мм</text>
+   ${beam(m.offset-m.bar/2,m.offset+m.bar/2,41)+plate}
+   <text x="170" y="149">До пола · ${m.gap} мм</text>`:`<path d="M15 ${Y}H325" stroke="#93b9ce" stroke-width="5"/><text x="170" y="29">Свободный выдув вверх</text>`}
+   </g></svg>`
+ }
+ pairButton.onclick=()=>{
+  if(pairWorker){cancelPair();return}
+  if(!lab.field||lab.pending)return
+  if(el('#run').textContent==='Пауза')el('#run').click()
+  pairKey=key()
+  const ref=lab.field
+  const w=pairWorker=new Worker('./flow.js?v=0.7.0')
+  pairButton.textContent='Остановить сравнение'
+  pairOutput.textContent='Считаем второй вариант…'
+  w.onerror=()=>{cancelPair();pairOutput.textContent='Ошибка расчёта'}
+  w.onmessage=({data})=>{
+   if(w!==pairWorker||pairKey!==key())return
+   cancelPair()
+   const [a,b]=env.hung?[data,ref]:[ref,data]
+   const n=x=>x.toFixed(1),diff=x=>(x>=.05?'+':'')+n(x)
+   const row=(name,x,y)=>`<tr><th>${name}</th><td>${n(x)}</td><td>${n(y)}</td><td>${diff(y-x)}</td></tr>`
+   pairOutput.innerHTML=`<table><thead><tr><th></th><th>Стол</th><th>Подвес</th><th>Δ</th></tr></thead><tbody>
+    ${row('CPU °C',a.chips[0],b.chips[0])+row('GPU °C',a.chips[1],b.chips[1])+row('Вдув м³/ч',a.inlet,b.inlet)+row('Снизу',a.bottom,b.bottom)+row('Пыль',a.dust,b.dust)}</tbody></table>
+    <p>Δ — изменение на подвесе. Пыль — индекс притока при одинаковой запылённости воздуха. Схема условная, размеры прорезей и прижима оценочные.</p>`
+  }
+  w.postMessage({rpm:lab.rpm,sign:lab.sign,open:lab.open,sideMesh:lab.sideMesh,obstacles:lab.obstacles,mesh:climate.mesh,load:climate.load,env:{...env,hung:!env.hung},quick:true})
+ }
  function change(){sync();calculate()}
  for(const [key,name,min,max,step,unit,group] of [
   ['pollution','Пыль в комнате',0,3,.1,'×','duty'],['hours','Время работы',1,24,1,' ч/сут','duty'],
-  ['wall','До задней стены',10,500,10,' мм','clearances'],['gap','Зазор под дном',5,80,5,' мм','clearances'],
+  ['wall','До задней стены',10,500,10,' мм','clearances'],['gap','На столе · зазор снизу',5,80,5,' мм','mountDims'],
+  ['space','Дно → опора',0,40,1,' мм','mountDims'],
+  ['top','Крыша → столешница',20,500,5,' мм','mountDims'],
+  ['floor','Дно → пол',50,700,10,' мм','mountDims'],
+  ['shift','Смещение крепления',-60,60,5,' мм','mountDims'],
+  ['slot','Ширина прорези',10,35,1,' мм','mountDims'],
+  ['bar','Ширина прижима сверху',0,110,5,' мм','mountDims'],
   ['rad','Сопротивление СЖО',.5,2,.1,'×','clearances']]){
   const wrap=document.createElement('div')
   wrap.innerHTML='<label for="env-'+key+'">'+name+'<output></output></label><input id="env-'+key+'" type="range">'
@@ -233,6 +289,7 @@ function createMaintenance({lab,climate,calculate,apply}){
   el('#'+group).append(wrap)
  }
  function sync(){
+  placementUI()
   inputs.forEach(fn=>fn())
   el('#days').value=env.days
   el('#elapsedDays').textContent=env.days?env.days+' дн. после чистки':'После чистки'
@@ -248,6 +305,8 @@ function createMaintenance({lab,climate,calculate,apply}){
   worker?.terminate();worker=null;el('#rigMeter').value=0;el('#goal').disabled=false;el('#searchRig').textContent='Подобрать'
  }
  function update(f){
+  if(pairKey&&pairKey!==key()){cancelPair();pairKey=''}
+  pairButton.disabled=!f||lab.pending
   if(activeKey&&activeKey!==key()){
    stop();results=[];activeKey='';el('#picks').replaceChildren();el('#progressRig').textContent='Настройки изменились. Запустите подбор заново.'
   }
@@ -327,7 +386,7 @@ function createMaintenance({lab,climate,calculate,apply}){
   const queue=candidates(lab,climate)
   el('#searchRig').textContent='Стоп'
   el('#goal').disabled=true
-  worker=new Worker('./flow.js?v=0.6.3')
+  worker=new Worker('./flow.js?v=0.7.0')
   let iteration=0
   function next(){
    el('#progressRig').textContent='Проверено '+results.length+' / '+queue.length
@@ -407,7 +466,7 @@ function engineeringPanel(lab,climate,calculate){
   el('#gridTime').textContent=f?f.grid.join('×')+' · '+f.ms+' мс':'Расчёт…'
   text.replaceChildren();el('#surfaceTemps').replaceChildren()
   el('#reportNumbers').replaceChildren()
-  el('#reportMeta').textContent=f?'После прогрева · '+climate.load[0]+' °C в комнате · '+climate.load[1]+' / '+climate.load[2]+' Вт CPU / GPU':'Рассчитываем поток и температуры…'
+  el('#reportMeta').textContent=f?(climate.env.hung?'Подвес':'Стол')+' · После прогрева · '+climate.load[0]+' °C в комнате · '+climate.load[1]+' / '+climate.load[2]+' Вт CPU / GPU':'Рассчитываем поток и температуры…'
   if(f)el('#reportNumbers').innerHTML=['CPU','GPU','Приток','Индекс пыли'].map((name,i)=>'<div>'+name+'<b>'+fixed([...f.chips,f.inlet,f.dust][i])+[' °C',' °C',' м³/ч',''][i]+'</b></div>').join('')
   if(!f)return
   const {wall,desk}=f.outside
@@ -432,14 +491,14 @@ function engineeringPanel(lab,climate,calculate){
   if(el('#run').textContent==='Пауза')el('#run').click()
   const ref=lab.field,env=climate.env
   const base={load:climate.load,env,mesh:climate.mesh,rpm:lab.rpm,sign:lab.sign,sideMesh:lab.sideMesh,open:lab.open,obstacles:lab.obstacles}
-  const jobs=[['Сетка '+(env.fine?'8':'6')+' мм',{env:{...env,fine:!env.fine}}]]
+  const jobs=[[env.hung?'На столе':'На подвесе',{env:{...env,hung:!env.hung},quick:true}],['Сетка '+(env.fine?'8':'6')+' мм',{env:{...env,fine:!env.fine}}]]
   if(env.days)jobs.push(['Чистка',{env:{...env,days:0},quick:true}])
-  if(env.wall<300||env.gap<35)jobs.push(['Зазоры ≥ 300 / 35 мм',{env:{...env,wall:Math.max(env.wall,300),gap:Math.max(env.gap,35)},quick:true}])
+  if(!env.hung&&(env.wall<300||env.gap<35))jobs.push(['Зазоры ≥ 300 / 35 мм',{env:{...env,wall:Math.max(env.wall,300),gap:Math.max(env.gap,35)},quick:true}])
   if(lab.sideMesh&&climate.mesh[4])jobs.push(['Без фильтра изнутри Mesh',{mesh:climate.mesh.slice(0,4),quick:true}])
   if(climate.mesh[0])jobs.push(['Без нижней сетки',{mesh:[0,...climate.mesh.slice(1)],quick:true}])
   if([0,5].some(i=>lab.rpm[i]<1800))jobs.push(['Дно +300 об/мин (до 1800)',{rpm:lab.rpm.map((r,i)=>[0,5].includes(i)?Math.min(1800,r+300):r),quick:true}])
   const values=[]
-  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.6.3')
+  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.7.0')
   function next(){
    output.textContent='Проверено '+values.length+' / '+jobs.length
    if(values.length<jobs.length){worker.postMessage({...base,...jobs[values.length][1]});return}
@@ -460,7 +519,7 @@ function engineeringPanel(lab,climate,calculate){
   const f=lab.field;if(!f)return
   const lines=['BuildLab · JONSBO Z20',new Date().toLocaleString('ru-RU'),el('#gridTime').textContent,
    'Комната / CPU / GPU: '+climate.load.join(' / ')+' (°C, Вт, Вт)',
-   'Сзади / снизу: '+climate.env.wall+' / '+climate.env.gap+' мм',
+   'Сзади: '+climate.env.wall+' мм',climate.env.hung?'Подвес, мм. До пола / до столешницы / до опоры / сдвиг / прорезь / прижим: '+[climate.env.floor,climate.env.top,climate.env.space,climate.env.shift,climate.env.slot,climate.env.bar].join(' / '):'На столе, снизу: '+climate.env.gap+' мм',
    'Боковая панель: '+(lab.sideMesh?'Mesh':lab.open?'снята':'стекло'), 'Дно (задний, передний), крыша (задний, передний), сзади: '+[0,5,1,6,2].map(i=>lab.sign[i]*([1,6].includes(i)?-1:1)>0?'вдув':'выдув').join(', '),
    'Дней после чистки: '+climate.env.days,'Фильтры (дно, крыша, задняя, передняя), мкм: '+climate.mesh.slice(0,4).join(', '),...(lab.sideMesh?['Фильтр изнутри Mesh: '+(climate.mesh[4]?climate.mesh[4]+' мкм':'снят')]:[]),
    'Обороты (дно сзади, крыша сзади, задний, GPU сзади, БП, дно спереди, крыша спереди, GPU центр, GPU спереди): '+lab.rpm.join(', '),

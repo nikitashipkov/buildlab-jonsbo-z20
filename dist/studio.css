@@ -514,3 +514,19 @@ body.wind #actions #glass,body.evening #actions #glass{background:#20354b;color:
 #outsideSmoke [data-source="5"]{grid-column:1/-1}
 #flow #filters label .row{color:#324e66;opacity:1;letter-spacing:normal}
 #flow #filters label:nth-of-type(5){grid-column:1/-1}
+#flow #mountLab{padding:10px 0;font-size:13px;color:#213951}
+#mountLab summary{font-weight:800;cursor:pointer}
+#mountName{float:right;color:#08756d}
+#mountLab .mountChoice{display:flex;gap:6px;margin:12px 0}
+#flow #mountLab button{flex:1;background:#e8eff5;color:#183852;min-height:42px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;justify-content:center}
+#flow #mountLab :is(#compareMount,[aria-pressed=true]){background:#086961;color:white}
+#flow #mountLab #compareMount{width:100%}
+#mountLab button:disabled{opacity:.55}
+#mountScene svg{width:100%;display:block;background:linear-gradient(145deg,#172e47,#0c192a);border-radius:14px}
+#mountLab p{color:#4a6078;font-size:12px;line-height:1.55;margin:9px 0}
+#mountLab details{padding:10px 0}
+#flow #mountDims label{display:flex;justify-content:space-between;margin-top:12px}
+#mountResult table{width:100%;font-size:12px;font-variant-numeric:tabular-nums;text-align:right;border-collapse:collapse;margin:10px 0}
+#mountResult :is(td,th){padding:7px 3px;border-bottom:1px solid #e0eaf2}
+#mountResult th:first-child{text-align:left}
+#mountResult td:last-child{background:#e5f5f4;color:#075c5e;font-weight:bold}
