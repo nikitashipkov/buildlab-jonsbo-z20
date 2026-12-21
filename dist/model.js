@@ -6316,7 +6316,7 @@ function thermal(){
 }
 climateControls()
 
-import {createBench} from './bench.js?v=0.5.2'
+import {createBench} from './bench.js?v=0.6.0'
 function controls(){
  for(const [f,i] of [2,1,6,0,5].entries()){
   Ld.fans[f].rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
@@ -6350,7 +6350,7 @@ function calculate(background=false){
  paintFlow()
  lab.timer=setTimeout(()=>{
   if(!lab.wind)return
-  let worker=lab.worker=new Worker('./flow.js?v=0.5.2')
+  let worker=lab.worker=new Worker('./flow.js?v=0.6.0')
   worker.onerror=()=>{lab.pending=false;id('#reportMeta').textContent=id('#status').textContent='Не удалось рассчитать поток. Обновите страницу.'}
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return

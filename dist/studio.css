@@ -491,3 +491,21 @@ body[data-layout=table] #soundPanel{inset:calc(50dvh + 8px) 0 auto 50%;width:min
 #outletList .airLine{display:flex;flex-wrap:wrap;gap:3px 10px;width:100%}
 .airLine b{color:#056789}
 .airLine+.airLine b{color:#ab4620}
+#flow #tuner{font-size:13px;color:#213951;padding:12px 0}
+#flow #tuner summary{font-weight:800;cursor:pointer;color:#006e6a}
+#flow #tuner p{font-size:12px;line-height:1.55;color:#506077;margin:8px 0}
+#tuner .toolbar,#tuner .rigTabs{display:flex;gap:6px;margin:9px 0}
+#flow #tuner :is(button,select){flex:1;min-width:0;background:#e8eff5;border-radius:10px;font-size:13px;font-weight:700;color:#183852;min-height:42px;padding:6px;cursor:pointer}
+#flow #tuner :is(#searchRig,#acceptRig,[aria-pressed=true]){background:#086961;color:white}
+#tuner #acceptRig,#tuner svg,#rigMeter{display:block;width:100%}
+#rigMeter{height:6px;accent-color:#079790}
+#tuner .sky{border-radius:16px;background:radial-gradient(ellipse at bottom left,#105961,#101f39 80%);padding:14px;color:#fff;font-size:11px}
+#tuner .sky strong{font-size:15px;margin-right:8px}
+#tuner .sky span{color:#65f4dc}
+#tuner .rigMetrics{display:grid;grid-template-columns:repeat(4,1fr);background:#eff5fa;padding:10px 0;border-radius:12px;text-align:center;font-size:12px}
+#tuner .rigMetrics b{display:block;font-size:16px}
+#tuner .rigDetail strong{font-size:12px}
+#flow #tuner strong{letter-spacing:normal}
+#tuner #picks,#tuner #picks>*{min-width:0;max-width:100%;box-sizing:border-box}
+#tuner svg{height:auto;max-width:100%}
+#tuner #acceptRig{box-sizing:border-box}

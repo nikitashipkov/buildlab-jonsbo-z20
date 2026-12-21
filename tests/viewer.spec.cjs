@@ -226,7 +226,7 @@ test('report deep link loads measured results and exports them on mobile', async
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:376,height:820});
-  await page.goto(address+'?v=0.5.2#report');
+  await page.goto(address+'?v=0.6.0#report');
   await expect(page.locator('#reportSheet')).toBeVisible();
   await expect(page.locator('#reportNumbers b')).toHaveCount(4);
   await expect(page.locator('#findings')).toContainText('Пик воздуха');
@@ -285,4 +285,28 @@ test('listening is opt-in and solo Fan Stop silences the generated signal', asyn
   await page.locator('#build').press('Enter');
   await expect.poll(()=>page.evaluate(()=>window.testAudio.state)).toBe('closed');
   expect(errors).toEqual([]);
+});
+
+test('tuner ranks profiles and applies independent CPU and GPU curves', async ({page})=>{
+  test.setTimeout(240000);
+  await page.setViewportSize({width:782,height:880});
+  await page.goto(address);
+  await page.locator('#air').press('Enter');
+  await expect(page.locator('#inlet')).toHaveText(/м³/);
+  await page.locator('#tuner summary').click();
+  await page.locator('#searchRig').click();
+  await expect(page.locator('#acceptRig')).toBeVisible({timeout:180000});
+  await expect(page.locator('#picks circle')).toHaveCount(17);
+  await page.locator('#goal').selectOption({index:2});
+  await page.locator('#picks').evaluate(e=>e.scrollIntoView({block:'center'}));
+  await page.screenshot({path:'test-results/tuner.png'});
+  await page.setViewportSize({width:376,height:820});
+  await page.locator('#acceptRig').scrollIntoViewIfNeeded();
+  await expect.poll(()=>page.locator('#picks').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
+  await page.locator('#acceptRig').click();
+  await page.locator('[data-pane=fans]').press('Enter');
+  for(const [i,name] of [[1,'От CPU'],[6,'От CPU'],[3,'От GPU'],[7,'От GPU'],[8,'От GPU']]){
+    await page.locator('#rotor').selectOption(String(i));
+    await expect(page.locator('#source')).toHaveValue(name);
+  }
 });

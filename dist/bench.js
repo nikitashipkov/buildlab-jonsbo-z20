@@ -1,4 +1,4 @@
-import { setupListening } from './sound.js?v=0.5.2'
+import { setupListening } from './sound.js?v=0.6.0'
 // Fan indices follow the original five groups, then the second and third rotors.
 export function createBench({lab,climate,calculate,refresh,project,camera}) {
  const el=s=>document.querySelector(s)
@@ -50,10 +50,8 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
   let change=false
   curves.forEach(({sensor,points,stop},i)=>{
    if(!sensor)return
-   const t=temps[sensor-1],x=Math.max(0,Math.min(3,(t-30)/20)),j=Math.min(2,Math.floor(x))
-   const percent=points[j]+(points[j+1]-points[j])*(x-j)
-   const rpm=stop&&t<=30?0:Math.max(300,Math.round(limit(i)*percent/5000)*50)
-   if(rpm!==lab.rpm[i]){lab.rpm[i]=rpm;change=true}
+   const rpm=fanTarget(i,curves[i],temps[sensor-1])
+   if(rpm!==lab.rpm[i]&&(force||!curves[i].tuned||Math.abs(rpm-lab.rpm[i])>50)){lab.rpm[i]=rpm;change=true}
   })
   if(change){draw();calculate(!!lab.field)}
  }
@@ -159,8 +157,9 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
  },300)
  new ResizeObserver(draw).observe(plot)
  const diagnostics=engineeringPanel(lab,climate,calculate)
- const maintenance=createMaintenance({lab,climate,calculate,apply(){
-  for(const i of [0,1,2,5,6])curves[i].sensor=0
+ const maintenance=createMaintenance({lab,climate,calculate,apply(control){
+  reset();lab.paused=false
+  curves=control.map((c,i)=>c?{...c,points:c.points.slice(),stop:false,tuned:true}:curves[i])
   refresh();redrawFans()
  }})
  redrawFans()
@@ -182,6 +181,34 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
  }
 }
 
+function fanTarget(i,curve,t){
+ const x=Math.max(0,Math.min(3,(t-30)/20)),j=Math.min(2,Math.floor(x))
+ const percent=curve.points[j]+(curve.points[j+1]-curve.points[j])*(x-j)
+ const max=[3,7,8].includes(i)?2400:1800
+ return curve.stop&&t<=30?0:Math.max(300,Math.round(max*percent/5000)*50)
+}
+function candidates(lab,climate){
+ const base={rpm:lab.rpm.slice(),sign:lab.sign.slice(),mesh:climate.mesh.slice(),current:true}
+ const queue=[base]
+ // PWM at 30, 50, 70 and 90 °C. Leave PSU control untouched.
+ for(const [cpu,gpu,bottom,rear] of [
+  [[20,30,50,85],[15,25,40,75],750,650],
+  [[25,40,65,100],[15,30,55,90],1150,900],
+  [[30,55,85,100],[25,45,75,100],1600,1300],
+  [[20,25,40,70],[15,20,30,60],650,550]
+ ])for(const direction of [-1,1])for(const size of [100,350]){
+  const rpm=base.rpm.slice(),sign=base.sign.slice(),mesh=base.mesh.slice()
+  rpm[0]=rpm[5]=bottom;rpm[2]=rear
+  sign[0]=sign[5]=sign[1]=sign[6]=1;sign[2]=direction
+  mesh[0]=mesh[3]=size;mesh[2]=direction===1?size:0
+  const control=rpm.map((_,i)=>i===4?null:
+   [1,6].includes(i)?{sensor:1,points:cpu}:
+   [3,7,8].includes(i)?{sensor:2,points:gpu}:{sensor:0,points:[25,45,75,100]})
+  for(const [i,c] of control.entries())if(c?.sensor)rpm[i]=fanTarget(i,c,lab.field.chips[c.sensor-1])
+  queue.push({rpm,sign,mesh,control})
+ }
+ return queue
+}
 function noiseLevel(rpm){
  const power=rpm.reduce((sum,r,k)=>sum+10**(([3,7,8].includes(k)?32:29)/10)*(r/([3,7,8].includes(k)?2400:1800))**5,0)
  return power?Math.max(0,10*Math.log10(power)):0
@@ -215,9 +242,9 @@ function createMaintenance({lab,climate,calculate,apply}){
  el('#days').oninput=e=>{env.days=+e.target.value;change()}
  el('#clean').onclick=()=>{env.days=0;change()}
  for(const button of document.querySelectorAll('#months button'))button.onclick=()=>{env.days=+button.dataset.day;change()}
- function key(){return JSON.stringify([lab.rpm,lab.sign,lab.open,climate])}
+ function key(){return JSON.stringify([lab.rpm,lab.sign,lab.open,climate,lab.obstacles])}
  function stop(){
-  worker?.terminate();worker=null;el('#searchRig').textContent='Подобрать'
+  worker?.terminate();worker=null;el('#rigMeter').value=0;el('#goal').disabled=false;el('#searchRig').textContent='Подобрать'
  }
  function update(f){
   if(activeKey&&activeKey!==key()){
@@ -238,43 +265,95 @@ function createMaintenance({lab,climate,calculate,apply}){
  }
  function show(){
   const panel=el('#picks');panel.replaceChildren()
-  const weights=[[.48,.24,.28],[1,0,0],[.15,.85,0],[.15,0,.85]][el('#goal').selectedIndex]
-  const rank=r=>weights[0]*((r.chips[0]+r.chips[1])/2-40)/55+weights[1]*r.sound/40+weights[2]*r.dust/50+Math.max(0,...r.chips.map(t=>t-90))*.12
-  for(const r of results.slice().sort((a,b)=>rank(a)-rank(b)).slice(0,3)){
-   const button=document.createElement('button')
-   button.innerHTML='<b>'+r.title+'</b>CPU '+r.chips[0].toFixed(1)+'° · GPU '+r.chips[1].toFixed(1)+'° · '+r.sound.toFixed(1)+' дБА · пыль '+r.dust.toFixed(1)
-   if(r.current)button.disabled=true
-   else button.onclick=()=>{stop();lab.rpm=r.rpm.slice();lab.sign=r.sign.slice();climate.mesh=r.mesh.slice();apply();calculate()}
-   panel.append(button)
+  if(results.length<2)return
+  const weights=[[.48,.24,.28],[.9,.05,.05],[.2,.75,.05],[.2,.05,.75]][el('#goal').selectedIndex]
+  const heat=r=>Math.max(...r.chips)*.6+(r.chips[0]+r.chips[1])*.2
+  const scale=fn=>{
+   const values=results.map(fn),min=Math.min(...values)
+   return r=>(fn(r)-min)/Math.max(1,Math.max(...values)-min)
   }
+  const axes=[scale(heat),scale(r=>r.sound),scale(r=>r.dust)]
+  const rank=r=>axes.reduce((s,fn,i)=>s+fn(r)*weights[i],0)+Math.max(0,...r.chips.map(t=>t-90))*.25
+  const sorted=results.slice(1).sort((a,b)=>rank(a)-rank(b)),base=results[0]
+  const fmt=n=>n.toFixed(1)
+  panel.innerHTML=`<div class="sky"><strong>Шум и нагрев</strong><span> ↑ горячее</span>
+   <svg viewBox="0 0 310 144" role="img" aria-label="Левее тише, ниже холоднее. Размер точки показывает приток пыли"></svg>
+   <div>○ Сейчас　<span>● Выбор</span>　Крупнее — пыльнее</div></div>
+   <div class="rigTabs"></div><div class="rigDetail"></div>`
+  const tabs=el('.rigTabs')
+  function select(r){
+   for(const [i,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',String(sorted[i]===r))
+   const point=o=>`<circle cx="${26+axes[1](o)*256}" cy="${104-axes[0](o)*86}" r="${4+axes[2](o)*6}" fill="${o===base?'none':o===r?'#5af5de':'#71a9ff88'}" stroke="${o===base?'white':o===r?'#5af5de':'#89bfff'}" stroke-width="2"/>`
+   const sound=results.map(o=>o.sound)
+   el('#picks svg').innerHTML=`<path d="M12 18H298M12 61H298M12 104H298" stroke="#ffffff30"/>${sorted.filter(o=>o!==r).map(point).join('')+point(r)+point(base)}
+    <g fill="#cadbe9" font-size="12"><text x="12" y="136">${fmt(Math.min(...sound))} дБА</text><text x="298" y="136" text-anchor="end">${fmt(Math.max(...sound))} дБА →</text></g>`
+   const metric=(label,v,b,u)=>{
+    const d=+(v-b).toFixed(1)
+    return `<div>${label}<b>${fmt(v)}${u}</b><span style="color:${d>0?'#b94719':'#046b64'}">${d>0?'+':''}${fmt(d)}</span></div>`
+   }
+   const line=(i,color)=>`<polyline points="${r.control[i].points.map((v,k)=>(20+k*90)+','+(88-v*.8)).join(' ')}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/>`
+   el('.rigDetail').innerHTML=`
+    <div class="rigMetrics">${metric('CPU',r.chips[0],base.chips[0],'°')+metric('GPU',r.chips[1],base.chips[1],'°')+metric('дБА',r.sound,base.sound,'')+metric('Пыль',r.dust,base.dust,'')}</div>
+    <p>Разница с текущим режимом · пыль по индексу притока</p>
+    ${rank(base)<=rank(r)?'<p>По выбранной цели текущий режим не хуже.</p>':''}
+    ${Math.max(...r.chips)>90?'<b>Прогноз выше 90 °C</b>':''}
+    <strong style="color:#b94c1c">СЖО · CPU → ${r.rpm[1]}</strong>　<strong style="color:#087373">GPU → ${r.rpm[3]}</strong>
+    <svg viewBox="0 0 310 114" aria-label="Мощность вентиляторов по температуре" role="img">
+    <path d="M20 8H290M20 48H290M20 88H290" stroke="#d7e3ed"/>${line(1,'#ed662c')+line(3,'#049790')}
+    <g font-size="12" fill="#46617a"><text x="0" y="43">%</text>${[30,50,70,90].map((t,i)=>`<text x="${20+90*i}" y="108" text-anchor="middle">${t}°</text>`).join('')}</g></svg>
+    <p>Дно на вдув · ${r.rpm[0]} об/мин<br>Сзади на ${r.sign[2]>0?'вдув':'выдув'} · ${r.rpm[2]} об/мин<br>Фильтры · ${r.mesh[0]} мкм снизу и спереди${r.mesh[2]?', а также сзади':'. Сзади без сетки'}</p>
+    <button id="acceptRig">Применить профиль</button>`
+   el('#acceptRig').onclick=()=>{
+    if(key()!==activeKey)return
+    activeKey='';results=[];panel.replaceChildren()
+    lab.rpm=r.rpm.slice();lab.sign=r.sign.slice();climate.mesh=r.mesh.slice()
+    apply(r.control);calculate()
+    el('#progressRig').textContent='Применено · СЖО от CPU, вентиляторы видеокарты от GPU'
+   }
+  }
+  sorted.slice(0,3).forEach((r,i)=>{
+   const b=document.createElement('button');b.textContent=['№ 1','№ 2','№ 3'][i]
+   b.onclick=()=>select(r);tabs.append(b)
+  })
+  select(sorted[0])
  }
  el('#goal').onchange=show
  el('#searchRig').onclick=()=>{
-  if(worker){stop();el('#progressRig').textContent='Подбор остановлен';return}
+  if(worker){stop();results=[];show();el('#progressRig').textContent='Подбор остановлен';return}
   if(!lab.field||lab.pending){el('#progressRig').textContent='Дождитесь расчёта потока';return}
   if(el('#run').textContent==='Пауза')el('#run').click()
   activeKey=key();results=[];show()
-  const base={rpm:lab.rpm.slice(),sign:lab.sign.slice(),mesh:climate.mesh.slice(),title:'Текущая конфигурация',current:true}
-  const queue=[base]
-  for(const speed of [700,1150,1650])for(const rear of [-1,1])for(const size of [100,350]){
-   const rpm=base.rpm.slice(),sign=base.sign.slice(),mesh=base.mesh.slice()
-   for(const i of [0,1,2,5,6]){rpm[i]=speed;sign[i]=i===2?rear:1}
-   mesh[0]=size;mesh[2]=rear===1?size:0
-   queue.push({rpm,sign,mesh,title:speed+' об/мин · сзади '+(rear===1?'вдув':'выдув')+' · '+size+' мкм'})
-  }
+  const queue=candidates(lab,climate)
   el('#searchRig').textContent='Стоп'
-  worker=new Worker('./flow.js?v=0.5.2')
+  el('#goal').disabled=true
+  worker=new Worker('./flow.js?v=0.6.0')
+  let iteration=0
   function next(){
-   el('#progressRig').textContent='Проверено '+results.length+' / '+queue.length+' · Дно на вдув, крыша на выдув. Сетка на вдуве снизу и сзади. Нажмите вариант для ручного режима корпусных вентиляторов.'
-   if(results.length===queue.length){stop();show();return}
-   worker.postMessage({...queue[results.length],quick:true,load:climate.load,env,open:lab.open,obstacles:lab.obstacles})
+   el('#progressRig').textContent='Проверено '+results.length+' / '+queue.length
+   el('#rigMeter').value=results.length/queue.length
+   if(results.length===queue.length){stop();el('#rigMeter').value=1;show();return}
+   const {rpm,sign,mesh}=queue[results.length]
+   worker.postMessage({rpm,sign,mesh,quick:true,load:climate.load,env,open:lab.open,obstacles:lab.obstacles})
   }
   worker.onmessage=({data})=>{
    const option=queue[results.length]
+   // Recalculate the operating point with feedback before scoring.
+   if(!option.current&&iteration<4){
+    let changed=false
+    option.control.forEach((c,i)=>{
+     if(!c?.sensor)return
+     const rpm=fanTarget(i,c,data.chips[c.sensor-1])
+     if(Math.abs(rpm-option.rpm[i])>50){
+      option.rpm[i]=Math.round((rpm*.65+option.rpm[i]*.35)/50)*50;changed=true
+     }
+    })
+    if(changed){iteration++;next();return}
+   }
+   iteration=0
    results.push({...option,chips:data.chips,dust:data.dust,sound:noiseLevel(option.rpm)})
    next()
   }
-  worker.onerror=()=>{stop();el('#progressRig').textContent='Ошибка подбора'}
+  worker.onerror=()=>{stop();results=[];el('#progressRig').textContent='Ошибка подбора'}
   next()
  }
  const status=el('#importStatus')
@@ -358,7 +437,7 @@ function engineeringPanel(lab,climate,calculate){
   if(climate.mesh[0])jobs.push(['Без нижней сетки',{mesh:[0,...climate.mesh.slice(1)],quick:true}])
   if([0,5].some(i=>lab.rpm[i]<1800))jobs.push(['Дно +300 об/мин (до 1800)',{rpm:lab.rpm.map((r,i)=>[0,5].includes(i)?Math.min(1800,r+300):r),quick:true}])
   const values=[]
-  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.5.2')
+  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.6.0')
   function next(){
    output.textContent='Проверено '+values.length+' / '+jobs.length
    if(values.length<jobs.length){worker.postMessage({...base,...jobs[values.length][1]});return}
