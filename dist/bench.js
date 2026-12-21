@@ -1,9 +1,13 @@
-import './mount.js?v=0.8.1'
-import { setupListening } from './sound.js?v=0.8.1'
+import './mount.js?v=0.10.0'
+import { setupListening } from './sound.js?v=0.10.0'
 // Fan indices follow the original five groups, then the second and third rotors.
 export function createBench({lab,climate,calculate,refresh,project,camera}) {
  const el=s=>document.querySelector(s)
  const names=['Дно · задний','Крыша · задний','Задняя стенка','GPU · задний','Блок питания','Дно · передний','Крыша · передний','GPU · центр','GPU · передний']
+ // Store previous RPM by absent channel. A stopped fan still occupies its opening.
+ lab.removed={}
+ const removable=[0,5,1,6,2]
+ const fanButton=el('#toggleFan')
  const order=[0,5,1,6,2,3,7,8,4]
  const loads=[[15,12],[35,20],[75,260],[140,200],[160,300]]
  const defaults=()=>names.map(()=>({sensor:0,stop:false,points:[25,45,75,100]}))
@@ -19,20 +23,25 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
  const source=el('#source')
  const plot=el('#trace')
  const storage=el('#saved')
- const data=()=>({env:climate.env,forecast:target,rpm:lab.rpm,sign:lab.sign,curves,mesh:climate.mesh,load:climate.load,sideMesh:lab.sideMesh,open:lab.open})
+ const data=()=>({env:climate.env,removed:lab.removed,forecast:target,rpm:lab.rpm,sign:lab.sign,curves,mesh:climate.mesh,load:climate.load,sideMesh:lab.sideMesh,open:lab.open})
  function reset(){
   seconds=0;live=null;history=[];nextAuto=0
   run.textContent='Старт';draw()
  }
  function redrawFans(){
   const i=current(),curve=curves[i]
+  const absent=i in lab.removed
+  fanButton.hidden=!removable.includes(i)
+  fanButton.textContent=absent?'Вернуть':'Снять'
+  source.disabled=absent
+  for(const opt of el('#rotor').options)opt.textContent=names[opt.value]+(opt.value in lab.removed?' · снят':'')
   source.selectedIndex=curve.sensor
   el('#stopFan').checked=curve.stop
-  el('#curve').hidden=!curve.sensor
-  el('#speed').disabled=!!curve.sensor
+  el('#curve').hidden=absent||!curve.sensor
+  el('#speed').disabled=absent||!!curve.sensor
   el('#speed').max=limit(i)
   el('#speed').value=lab.rpm[i]
-  el('#direction').hidden=![0,1,2,5,6].includes(i)
+  el('#direction').hidden=absent||!removable.includes(i)
   el('#direction').textContent=lab.sign[i]*([1,6].includes(i)?-1:1)>0?'Вдув':'Выдув'
   el('#knots').replaceChildren()
   curve.points.forEach((v,j)=>{
@@ -50,7 +59,7 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
   const temps=live||target
   let change=false
   curves.forEach(({sensor,points,stop},i)=>{
-   if(!sensor)return
+   if(!sensor||i in lab.removed)return
    const rpm=fanTarget(i,curves[i],temps[sensor-1])
    if(rpm!==lab.rpm[i]&&(force||!curves[i].tuned||Math.abs(rpm-lab.rpm[i])>50)){lab.rpm[i]=rpm;change=true}
   })
@@ -58,6 +67,18 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
  }
  for(const i of order)el('#rotor').add(new Option(names[i],i))
  el('#rotor').onchange=redrawFans
+ fanButton.onclick=()=>{
+  const i=current()
+  if(!removable.includes(i))return
+  if(i in lab.removed){
+   lab.rpm[i]=lab.removed[i]
+   delete lab.removed[i]
+  }else{
+   lab.removed[i]=lab.rpm[i]
+   lab.rpm[i]=0
+  }
+  refresh();redrawFans();calculate()
+ }
  source.onchange=()=>{curves[current()].sensor=source.selectedIndex;redrawFans();auto(true)}
  el('#stopFan').onchange=e=>{curves[current()].stop=e.target.checked;auto(true)}
  el('#speed').oninput=e=>{lab.rpm[current()]=+e.target.value;draw();calculate()}
@@ -103,7 +124,7 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
  storage.onchange=compare
  el('#applyRig').onclick=()=>{
   const p=profiles()[storage.value];if(!p)return
-  reset();lab.paused=false;lab.rpm=p.rpm;lab.sign=p.sign;curves=p.curves
+  reset();lab.paused=false;lab.removed=p.removed||{};lab.rpm=p.rpm;lab.sign=p.sign;curves=p.curves
   climate.mesh=[...p.mesh.slice(0,4),p.mesh[4]||0];climate.load=p.load;maintenance.restore(p.env)
   refresh();redrawFans()
   el('#glass').value=p.sideMesh?'mesh':p.open?'open':'glass'
@@ -113,7 +134,7 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
   document.body.classList.toggle('recording',!!live)
   const i=current(),v=live||target
   el('#clock').textContent=Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
-  el('#actual').textContent=lab.rpm[i]+' об/мин'
+  el('#actual').textContent=i in lab.removed?'Снят':lab.rpm[i]+' об/мин'
   el('#speed').value=lab.rpm[i]
   el('#noise').textContent=lab.rpm.some(Boolean)?'≈ '+num(noiseLevel(lab.rpm))+' дБА':'Вентиляторы выключены'
   el('#scenario').value=String(loads.findIndex(([c,g])=>c===climate.load[1]&&g===climate.load[2]))
@@ -161,7 +182,7 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
  const diagnostics=engineeringPanel(lab,climate,calculate)
  const maintenance=createMaintenance({lab,climate,calculate,apply(control){
   reset();lab.paused=false
-  curves=control.map((c,i)=>c?{...c,points:c.points.slice(),stop:false,tuned:true}:curves[i])
+  curves=control.map((c,i)=>c&&!(i in lab.removed)?{...c,points:c.points.slice(),stop:false,tuned:true}:curves[i])
   refresh();redrawFans()
  }})
  redrawFans()
@@ -172,7 +193,7 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
    draw()
    if(!live&&target&&!lab.pending)auto()
   },
-  reset(){maintenance.restore();curves=defaults();lab.paused=false;reset();redrawFans()},
+  reset(){lab.removed={};maintenance.restore();curves=defaults();lab.paused=false;reset();redrawFans()},
   place(){
    if(!lab.wind)return
    ;[[-46,34,10],[-18,-55,74],[-80,128,60]].forEach((pos,i)=>{
@@ -207,6 +228,7 @@ function candidates(lab,climate){
    [1,6].includes(i)?{sensor:1,points:cpu}:
    [3,7,8].includes(i)?{sensor:2,points:gpu}:{sensor:0,points:[25,45,75,100]})
   for(const [i,c] of control.entries())if(c?.sensor)rpm[i]=fanTarget(i,c,lab.field.chips[c.sensor-1])
+  for(const i of Object.keys(lab.removed))rpm[i]=0
   queue.push({rpm,sign,mesh,control})
  }
  return queue
@@ -254,7 +276,7 @@ function createMaintenance({lab,climate,calculate,apply}){
   if(el('#run').textContent==='Пауза')el('#run').click()
   pairKey=key()
   const ref=lab.field
-  const w=pairWorker=new Worker('./flow.js?v=0.8.1')
+  const w=pairWorker=new Worker('./flow.js?v=0.10.0')
   pairButton.textContent='Остановить сравнение'
   pairOutput.textContent='Считаем второй вариант…'
   w.onerror=()=>{cancelPair();pairOutput.textContent='Ошибка расчёта'}
@@ -268,7 +290,7 @@ function createMaintenance({lab,climate,calculate,apply}){
     ${row('CPU °C',a.chips[0],b.chips[0])+row('GPU °C',a.chips[1],b.chips[1])+row('Вдув м³/ч',a.inlet,b.inlet)+row('Снизу',a.bottom,b.bottom)+row('Пыль',a.dust,b.dust)}</tbody></table>
     <p>Δ — изменение на подвесе. Пыль — индекс притока при одинаковой запылённости воздуха. Схема условная, размеры прорезей и прижима оценочные.</p>`
   }
-  w.postMessage({rpm:lab.rpm,sign:lab.sign,open:lab.open,sideMesh:lab.sideMesh,obstacles:lab.obstacles,mesh:climate.mesh,load:climate.load,env:{...env,hung:!env.hung},quick:true})
+  w.postMessage({removed:lab.removed,rpm:lab.rpm,sign:lab.sign,open:lab.open,sideMesh:lab.sideMesh,obstacles:lab.obstacles,mesh:climate.mesh,load:climate.load,env:{...env,hung:!env.hung},quick:true})
  }
  function change(){sync();calculate()}
  for(const [key,name,min,max,step,unit,group] of [
@@ -300,7 +322,7 @@ function createMaintenance({lab,climate,calculate,apply}){
  el('#days').oninput=e=>{env.days=+e.target.value;change()}
  el('#clean').onclick=()=>{env.days=0;change()}
  for(const button of document.querySelectorAll('#months button'))button.onclick=()=>{env.days=+button.dataset.day;change()}
- function key(){return JSON.stringify([lab.rpm,lab.sign,lab.sideMesh,lab.open,climate,lab.obstacles])}
+ function key(){return JSON.stringify([lab.removed,lab.rpm,lab.sign,lab.sideMesh,lab.open,climate,lab.obstacles])}
  function stop(){
   worker?.terminate();worker=null;el('#rigMeter').value=0;el('#goal').disabled=false;el('#searchRig').textContent='Подобрать'
  }
@@ -352,16 +374,17 @@ function createMaintenance({lab,climate,calculate,apply}){
     return `<div>${label}<b>${fmt(v)}${u}</b><span style="color:${d>0?'#b94719':'#046b64'}">${d>0?'+':''}${fmt(d)}</span></div>`
    }
    const line=(i,color)=>`<polyline points="${r.control[i].points.map((v,k)=>(20+k*90)+','+(88-v*.8)).join(' ')}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/>`
+   const speedLabel=i=>i in lab.removed?'снят':r.rpm[i]+' об/мин'
    el('.rigDetail').innerHTML=`
     <div class="rigMetrics">${metric('CPU',r.chips[0],base.chips[0],'°')+metric('GPU',r.chips[1],base.chips[1],'°')+metric('дБА',r.sound,base.sound,'')+metric('Пыль',r.dust,base.dust,'')}</div>
     <p>Разница с текущим режимом · пыль по индексу притока</p>
     ${rank(base)<=rank(r)?'<p>По выбранной цели текущий режим не хуже.</p>':''}
     ${Math.max(...r.chips)>90?'<b>Прогноз выше 90 °C</b>':''}
-    <strong style="color:#b94c1c">СЖО · CPU → ${r.rpm[1]}</strong>　<strong style="color:#087373">GPU → ${r.rpm[3]}</strong>
+    <strong style="color:#b94c1c">СЖО · CPU → ${speedLabel(1)} / ${speedLabel(6)}</strong>　<strong style="color:#087373">GPU → ${r.rpm[3]}</strong>
     <svg viewBox="0 0 310 114" aria-label="Мощность вентиляторов по температуре" role="img">
     <path d="M20 8H290M20 48H290M20 88H290" stroke="#d7e3ed"/>${line(1,'#ed662c')+line(3,'#049790')}
     <g font-size="12" fill="#46617a"><text x="0" y="43">%</text>${[30,50,70,90].map((t,i)=>`<text x="${20+90*i}" y="108" text-anchor="middle">${t}°</text>`).join('')}</g></svg>
-    <p>Дно на вдув · ${r.rpm[0]} об/мин<br>Сзади на ${r.sign[2]>0?'вдув':'выдув'} · ${r.rpm[2]} об/мин<br>Фильтры · ${r.mesh[0]} мкм снизу и спереди${r.mesh[2]?', а также сзади':'. Сзади без сетки'}${lab.sideMesh?'<br>Изнутри Mesh · '+r.mesh[4]+' мкм':''}</p>
+    <p>Дно на вдув · ${speedLabel(0)} / ${speedLabel(5)}<br>Сзади ${2 in lab.removed?"":r.sign[2]>0?"на вдув":"на выдув"} · ${speedLabel(2)}<br>Фильтры · ${r.mesh[0]} мкм снизу и спереди${r.mesh[2]?', а также сзади':'. Сзади без сетки'}${lab.sideMesh?'<br>Изнутри Mesh · '+r.mesh[4]+' мкм':''}</p>
     <button id="acceptRig">Применить профиль</button>`
    el('#acceptRig').onclick=()=>{
     if(key()!==activeKey)return
@@ -386,14 +409,14 @@ function createMaintenance({lab,climate,calculate,apply}){
   const queue=candidates(lab,climate)
   el('#searchRig').textContent='Стоп'
   el('#goal').disabled=true
-  worker=new Worker('./flow.js?v=0.8.1')
+  worker=new Worker('./flow.js?v=0.10.0')
   let iteration=0
   function next(){
    el('#progressRig').textContent='Проверено '+results.length+' / '+queue.length
    el('#rigMeter').value=results.length/queue.length
    if(results.length===queue.length){stop();el('#rigMeter').value=1;show();return}
    const {rpm,sign,mesh}=queue[results.length]
-   worker.postMessage({rpm,sign,mesh,quick:true,load:climate.load,env,sideMesh:lab.sideMesh,open:lab.open,obstacles:lab.obstacles})
+   worker.postMessage({removed:lab.removed,rpm,sign,mesh,quick:true,load:climate.load,env,sideMesh:lab.sideMesh,open:lab.open,obstacles:lab.obstacles})
   }
   worker.onmessage=({data})=>{
    const option=queue[results.length]
@@ -401,7 +424,7 @@ function createMaintenance({lab,climate,calculate,apply}){
    if(!option.current&&iteration<4){
     let changed=false
     option.control.forEach((c,i)=>{
-     if(!c?.sensor)return
+     if(!c?.sensor||i in lab.removed)return
      const rpm=fanTarget(i,c,data.chips[c.sensor-1])
      if(Math.abs(rpm-option.rpm[i])>50){
       option.rpm[i]=Math.round((rpm*.65+option.rpm[i]*.35)/50)*50;changed=true
@@ -459,7 +482,7 @@ function engineeringPanel(lab,climate,calculate){
   climate.env.fine=!!Number(b.dataset.grid);calculate()
  }
  function update(f){
-  const key=JSON.stringify([climate,lab.rpm,lab.sign,lab.sideMesh,lab.open])
+  const key=JSON.stringify([lab.removed,climate,lab.rpm,lab.sign,lab.sideMesh,lab.open])
   if(key!==signature){stop();output.replaceChildren();signature=key}
   for(const b of document.querySelectorAll('[data-grid]'))b.setAttribute('aria-pressed',String(!!Number(b.dataset.grid)===!!climate.env.fine))
   el('#saveReport').disabled=compare.disabled=!f||lab.pending
@@ -490,15 +513,15 @@ function engineeringPanel(lab,climate,calculate){
   if(!lab.field)return
   if(el('#run').textContent==='Пауза')el('#run').click()
   const ref=lab.field,env=climate.env
-  const base={load:climate.load,env,mesh:climate.mesh,rpm:lab.rpm,sign:lab.sign,sideMesh:lab.sideMesh,open:lab.open,obstacles:lab.obstacles}
+  const base={removed:lab.removed,load:climate.load,env,mesh:climate.mesh,rpm:lab.rpm,sign:lab.sign,sideMesh:lab.sideMesh,open:lab.open,obstacles:lab.obstacles}
   const jobs=[[env.hung?'На столе':'На подвесе',{env:{...env,hung:!env.hung},quick:true}],['Сетка '+(env.fine?'8':'6')+' мм',{env:{...env,fine:!env.fine}}]]
   if(env.days)jobs.push(['Чистка',{env:{...env,days:0},quick:true}])
   if(!env.hung&&(env.wall<300||env.gap<35))jobs.push(['Зазоры ≥ 300 / 35 мм',{env:{...env,wall:Math.max(env.wall,300),gap:Math.max(env.gap,35)},quick:true}])
   if(lab.sideMesh&&climate.mesh[4])jobs.push(['Без фильтра изнутри Mesh',{mesh:climate.mesh.slice(0,4),quick:true}])
   if(climate.mesh[0])jobs.push(['Без нижней сетки',{mesh:[0,...climate.mesh.slice(1)],quick:true}])
-  if([0,5].some(i=>lab.rpm[i]<1800))jobs.push(['Дно +300 об/мин (до 1800)',{rpm:lab.rpm.map((r,i)=>[0,5].includes(i)?Math.min(1800,r+300):r),quick:true}])
+  if([0,5].some(i=>!(i in lab.removed)&&lab.rpm[i]<1800))jobs.push(['Дно +300 об/мин (до 1800)',{rpm:lab.rpm.map((r,i)=>[0,5].includes(i)&&!(i in lab.removed)?Math.min(1800,r+300):r),quick:true}])
   const values=[]
-  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.8.1')
+  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.10.0')
   function next(){
    output.textContent='Проверено '+values.length+' / '+jobs.length
    if(values.length<jobs.length){worker.postMessage({...base,...jobs[values.length][1]});return}
@@ -520,7 +543,7 @@ function engineeringPanel(lab,climate,calculate){
   const lines=['BuildLab · JONSBO Z20',new Date().toLocaleString('ru-RU'),el('#gridTime').textContent,
    'Комната / CPU / GPU: '+climate.load.join(' / ')+' (°C, Вт, Вт)',
    'Сзади: '+climate.env.wall+' мм',climate.env.hung?'Подвес, мм. До пола / до столешницы / до опоры / сдвиг / прорезь / прижим: '+[climate.env.floor,climate.env.top,climate.env.space,climate.env.shift,climate.env.slot,climate.env.bar].join(' / '):'На столе, снизу: '+climate.env.gap+' мм',
-   'Боковая панель: '+(lab.sideMesh?'Mesh':lab.open?'снята':'стекло'), 'Дно (задний, передний), крыша (задний, передний), сзади: '+[0,5,1,6,2].map(i=>lab.sign[i]*([1,6].includes(i)?-1:1)>0?'вдув':'выдув').join(', '),
+   'Боковая панель: '+(lab.sideMesh?'Mesh':lab.open?'снята':'стекло'), 'Дно (задний, передний), крыша (задний, передний), сзади: '+[0,5,1,6,2].map(i=>i in lab.removed?'снят':lab.sign[i]*([1,6].includes(i)?-1:1)>0?'вдув':'выдув').join(', '),
    'Дней после чистки: '+climate.env.days,'Фильтры (дно, крыша, задняя, передняя), мкм: '+climate.mesh.slice(0,4).join(', '),...(lab.sideMesh?['Фильтр изнутри Mesh: '+(climate.mesh[4]?climate.mesh[4]+' мкм':'снят')]:[]),
    'Обороты (дно сзади, крыша сзади, задний, GPU сзади, БП, дно спереди, крыша спереди, GPU центр, GPU спереди): '+lab.rpm.join(', '),
    'CPU / GPU: '+f.chips.map(fixed).join(' / ')+' °C','SSD / VRM / RAM / БП: '+f.parts.map(fixed).join(' / ')+' °C',

@@ -226,7 +226,7 @@ test('report deep link loads measured results and exports them on mobile', async
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:376,height:820});
-  await page.goto(address+'?v=0.8.1#report');
+  await page.goto(address+'?v=0.10.0#report');
   await expect(page.locator('#reportSheet')).toBeVisible();
   await expect(page.locator('#reportNumbers b')).toHaveCount(4);
   await expect(page.locator('#findings')).toContainText('Пик воздуха');
@@ -462,4 +462,34 @@ test('uses the system theme and remembers a keyboard toggle on mobile', async ({
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(root).toHaveAttribute('data-theme', 'light');
+});
+
+test('case fans can be removed independently and restored from a profile', async ({page})=>{
+  test.setTimeout(180000);
+  await page.goto(address);
+  await page.locator('#air').press('Enter');
+  await page.locator('[data-pane=fans]').press('Enter');
+  const rotor=page.locator('#rotor'), button=page.locator('#toggleFan');
+  for(const i of [0,5,2,1,6]){
+    await rotor.selectOption(String(i));
+    await button.click();
+    await expect(page.locator('#actual')).toHaveText('Снят');
+    await expect(page.locator('#speed')).toBeDisabled();
+  }
+  await rotor.selectOption('3');
+  await expect(button).toBeHidden();
+  await page.locator('#rigs summary').click();
+  await page.locator('#rigName').fill('Без P12');
+  await page.locator('#saveRig').click();
+  await rotor.selectOption('2');
+  await button.click();
+  await expect(page.locator('#actual')).toHaveText('900 об/мин');
+  await page.locator('#applyRig').click();
+  await expect(button).toHaveText('Вернуть');
+});
+
+test('removed bottom fans leave less resistance than stopped fans', ()=>{
+  const solve=require('../dist/flow.js');
+  const input={rpm:[0,1200,900,1100,900,0,1200,1100,1100],sign:[1,1,-1,1,-1,1,1,1,1]};
+  expect(solve({...input,removed:{0:0,5:0}}).bottom).toBeGreaterThan(solve(input).bottom);
 });

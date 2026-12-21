@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><script src="./theme.js?v=0.9.0"></script><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="./model.js?v=0.9.0"></script>
-  <link rel="stylesheet" crossorigin href="./fonts.css?v=0.9.0">
-<link rel="stylesheet" href="./studio.css?v=0.9.0"><link rel="stylesheet" href="./theme.css?v=0.9.0"></head>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><script src="./theme.js?v=0.10.0"></script><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="./model.js?v=0.10.0"></script>
+  <link rel="stylesheet" crossorigin href="./fonts.css?v=0.10.0">
+<link rel="stylesheet" href="./studio.css?v=0.10.0"><link rel="stylesheet" href="./theme.css?v=0.10.0"></head>
 <body>
 <header><svg viewBox="0 0 36 32" width="34" fill="currentColor" aria-hidden="true"><path d="M0 9 17 0l17 9-17 9zM0 13l17 9 17-9v7l-17 9L0 20z"/></svg><strong>Build<span>Lab</span></strong><div class="sep"></div><div class="tabs"><button class="active" id="build"><i data-lucide="box"></i>Сборка</button><button id="air"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/></svg><span>Потоки</span><small>Потоки</small></button></div><button id="measure" title="Размеры"><i data-lucide="ruler"></i><b>Размеры</b></button><button id="help" title="Управление"><i data-lucide="mouse"></i><b>Управление</b></button><button id="themeToggle" type="button" aria-pressed="false" aria-label="Тёмная тема" title="Тёмная тема"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg></button><button id="full" title="На весь экран"><i data-lucide="maximize"></i></button><select id="layoutMode" aria-label="Раскладка экрана"><option value="auto">Авто</option><option value="book">Книга</option><option value="table">Сгиб поперёк</option><option value="normal">Обычная</option></select></header>
 <main><section><div class="title"><label>Micro-ATX &nbsp; / &nbsp; White</label><h1>JONSBO <span>Z20</span></h1></div>
@@ -84,7 +84,7 @@
 
  </div>
  <div id="fans" class="labPane" hidden><div id="settings">
- <div class="row"><b>Вентилятор</b><output id="actual"></output></div>
+ <div class="row"><b>Вентилятор</b><button type="button" id="toggleFan">Снять</button><output id="actual"></output></div>
  <div class="toolbar"><select id="rotor" aria-label="Вентилятор"></select><button id="direction"></button></div>
  <input id="speed" type="range" min="0" step="50" aria-label="Обороты">
  <div class="row">Управление<select id="source" aria-label="Датчик"><option>Вручную</option><option>От CPU</option><option>От GPU</option><option>От СЖО</option></select></div>

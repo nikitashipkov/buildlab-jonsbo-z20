@@ -1,13 +1,13 @@
-if(typeof importScripts==='function')importScripts('./mount.js?v=0.8.1')
+if(typeof importScripts==='function')importScripts('./mount.js?v=0.10.0')
 const resolvePlacement=typeof module==='undefined'?globalThis.z20Placement:require('./mount.js')
-if(typeof importScripts==='function')importScripts('./side.js?v=0.8.1')
+if(typeof importScripts==='function')importScripts('./side.js?v=0.10.0')
 const sideGrid=typeof module==='undefined'?globalThis.z20SidePanel:require('./side.js')
 // Steady finite-volume pressure network. Lengths in mm, pressure Pa, velocity m/s.
 // Filter slots follow the UI. Pressure faces are rear, front, bottom, roof, fixed, removable.
 function faceFilters(mesh,sideMesh,open){
  return [mesh[2],mesh[3],mesh[0],mesh[1],0,sideMesh&&!open?mesh[4]||0:0]
 }
-function field({env={},aging,quick,rpm,sign,open,sideMesh,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=[]}){
+function field({removed={},env={},aging,quick,rpm,sign,open,sideMesh,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=[]}){
  const [X,Y,Z]=env.fine?[62,49,31]:[46,37,23]
  const mx=(X-1)/2,my=(Y-1)/2,mz=(Z-1)/2,scale=46/X,S=X*Y,N=S*Z,step=[1,X,S],h=[370/X,295/Y,186/Z]
  const solid=new Uint8Array(N),loss=new Float32Array(N),fans=new Int8Array(N).fill(-1)
@@ -40,6 +40,7 @@ function field({env={},aging,quick,rpm,sign,open,sideMesh,load:[room,cpu,gpu]=[2
    loss[a]=y>110?3:x<158?1.2:.35
   }
   for(let n=0;n<centers.length;n++){
+   if(n<5&&channels[n] in removed)continue
    const [axis,cx,cy,cz,r]=centers[n],d=axis?y-cy:x-cx,w=axis?x-cx:y-cy
    if(Math.abs(d)>(n<5?12.5:8)||Math.abs(w)>r+5||Math.abs(z-cz)>r+5)continue
    let rad=Math.hypot(w,z-cz)
@@ -109,7 +110,7 @@ function field({env={},aging,quick,rpm,sign,open,sideMesh,load:[room,cpu,gpu]=[2
   if(speed>.04)seeds.push(a)
  }
  // Estimate the portion of warm discharge returning to the inlets.
- const rearOut=sign[2]<0?rpm[2]/1800:0
+ const rearOut=!(2 in removed)&&sign[2]<0?rpm[2]/1800:0
  const topReturn=mount.hung ? .18*40/(top+40)*Math.max(0,roof-2*incomingFlow[3])/Math.max(1,inlet):0
  const returnFraction=Math.min(.35,topReturn+.24*rearOut*50/(wall+50)+.14*15/(gap+15)*bottom/Math.max(1,inlet))
  const recycled=returnFraction*(cpu+gpu+25)/(4+inlet/3)
@@ -274,7 +275,8 @@ function solve(input){
  }
  const f=field({...input,aging})
  const [ambient,cpu,gpu]=load,room=ambient+f.recycled
- const exhaust=[1,6].reduce((n,i)=>n+(sign[i]>0?rpm[i]||0:0),0)/Math.max(1,rpm[1]+(rpm[6]||0))
+ const roofRPM=i=>i in (input.removed||{})?0:rpm[i]||0
+ const exhaust=[1,6].reduce((n,i)=>n+(sign[i]>0?roofRPM(i):0),0)/Math.max(1,roofRPM(1)+roofRPM(6))
  const bypass=Math.max(0,Math.min(f.psu,f.frontSupply))
  const waste=(cpu+gpu+25)/9
  const rise=(gpu+25+cpu*(1-.88*exhaust)+waste/(1+bypass/4))/(4+(f.inlet-bypass)/3)

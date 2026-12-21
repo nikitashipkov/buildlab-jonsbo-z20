@@ -87,7 +87,7 @@ export function setupListening({lab,climate,names,profiles,camera}){
  const solo=el('soundSolo'),volume=el('soundLevel'),distance=el('soundDistance')
  const selector=el('soundProfiles'),a=el('soundA'),b=el('soundB')
  let context,engine,interval,selected=null,reference=null,listeningB=false,epoch=0
- const current=()=>({rpm:lab.rpm,sign:lab.sign,mesh:climate.mesh,sideMesh:lab.sideMesh,open:lab.open})
+ const current=()=>({removed:lab.removed,rpm:lab.rpm,sign:lab.sign,mesh:climate.mesh,sideMesh:lab.sideMesh,open:lab.open})
  for(const [i,name] of [...names,'Помпа СЖО'].entries())solo.add(new Option(name,i))
  function refreshChoices(){
   const previous=selector.value
@@ -104,7 +104,7 @@ export function setupListening({lab,climate,names,profiles,camera}){
   engine.update(cfg,camera(),+solo.value,+volume.value/100,+distance.value,swap)
   const rpm=cfg.rpm[+solo.value]
   const status=+solo.value===9?'Помпа · постоянный тон':+solo.value<0?
-   cfg.rpm.filter(r=>r>0).length+' из 9 вентиляторов и помпа':rpm?rpm+' об/мин':'Остановлен'
+   cfg.rpm.filter(r=>r>0).length+' из '+(9-Object.keys(cfg.removed||{}).length)+' вентиляторов и помпа':+solo.value in (cfg.removed||{})?'Снят':rpm?rpm+' об/мин':'Остановлен'
   const value=status+' · '+(cfg.sideMesh?'панель Mesh':cfg.open?'без панели':'со стеклом')
   if(el('sourceInfo').textContent!==value)el('sourceInfo').textContent=value
  }
