@@ -77,7 +77,7 @@ test('calculates intake and exhaust in the airflow view', async ({ page }) => {
   await expect(page.locator('#outletList')).toContainText('Сверху');
   await page.locator('#exterior').press('Enter');
   await expect(page.locator('#outletList')).toBeHidden();
-  await page.locator('[data-view=smoke]').press('Enter');
+  await page.locator('#layer').selectOption('smoke');
   await page.locator('[data-source="2"]').press('Enter');
   await expect(page.locator('#probe')).toHaveText('Внешняя точка');
 });
@@ -226,7 +226,7 @@ test('report deep link loads measured results and exports them on mobile', async
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:376,height:820});
-  await page.goto(address+'?v=0.7.0#report');
+  await page.goto(address+'?v=0.8.0#report');
   await expect(page.locator('#reportSheet')).toBeVisible();
   await expect(page.locator('#reportNumbers b')).toHaveCount(4);
   await expect(page.locator('#findings')).toContainText('Пик воздуха');
@@ -331,7 +331,7 @@ test('side panel selection changes airflow and survives profile loading',async({
   await page.screenshot({path:'test-results/mesh.png'});
   await page.locator('#air').press('Enter');
   await expect(page.locator('#outletList')).toContainText('Сбоку',{timeout:60000});
-  await page.locator('[data-view=smoke]').press('Enter');
+  await page.locator('#layer').selectOption('smoke');
   await page.locator('[data-source="5"]').press('Enter');
   await expect(page.locator('#probe')).toHaveText('Внешняя точка');
   await page.locator('[data-pane=fans]').press('Enter');
@@ -426,4 +426,23 @@ test('mount comparison works from both placements', async({page})=>{
  await page.locator('#mountLab details summary').press('Enter');
  await page.locator('#env-space').press('ArrowRight');
  await expect(table).toHaveCount(0);
+});
+
+test('scene menus share the dock and dismiss after selection or Escape',async({page})=>{
+  await page.setViewportSize({width:360,height:800});
+  await page.goto(address);
+  await expect(page.locator('#scene canvas[data-engine]')).toBeVisible();
+  const dock=page.locator('.dock');
+  const bounds=await dock.boundingBox();
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x+bounds.width).toBeLessThanOrEqual(360);
+  await dock.getByText('Ракурс').click();
+  await dock.getByText('Сверху').click();
+  await expect(dock.locator('nav')).toBeHidden();
+  await expect(dock.getByText('Сверху')).toHaveClass(/active/);
+  await dock.getByText('Инструменты').click();
+  await expect(page.locator('#night')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#studioTools')).toBeHidden();
+  await expect(dock.getByText('Инструменты')).toBeFocused();
 });

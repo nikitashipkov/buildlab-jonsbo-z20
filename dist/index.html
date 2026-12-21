@@ -1,25 +1,28 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="./model.js?v=0.7.0"></script>
-  <link rel="stylesheet" crossorigin href="./fonts.css?v=0.7.0">
-<link rel="stylesheet" href="./studio.css?v=0.7.0"></head>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="./model.js?v=0.8.0"></script>
+  <link rel="stylesheet" crossorigin href="./fonts.css?v=0.8.0">
+<link rel="stylesheet" href="./studio.css?v=0.8.0"></head>
 <body>
-<header><svg viewBox="0 0 36 32" width="34" fill="currentColor" aria-hidden="true"><path d="M0 9 17 0l17 9-17 9zM0 13l17 9 17-9v7l-17 9L0 20z"/></svg><strong>Build<span>Lab</span></strong><div class="sep"></div><div class="tabs"><button class="active" id="build"><i data-lucide="box"></i>Сборка</button><button id="air"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/></svg><span>Потоки</span><small>Потоки</small></button><button id="openReport" aria-haspopup="dialog">Отчёт</button></div><button id="measure" title="Размеры"><i data-lucide="ruler"></i><b>Размеры</b></button><button id="help" title="Управление"><i data-lucide="mouse"></i><b>Управление</b></button><button id="full" title="На весь экран"><i data-lucide="maximize"></i></button><select id="layoutMode" aria-label="Раскладка экрана"><option value="auto">Авто</option><option value="book">Книга</option><option value="table">Сгиб поперёк</option><option value="normal">Обычная</option></select></header>
+<header><svg viewBox="0 0 36 32" width="34" fill="currentColor" aria-hidden="true"><path d="M0 9 17 0l17 9-17 9zM0 13l17 9 17-9v7l-17 9L0 20z"/></svg><strong>Build<span>Lab</span></strong><div class="sep"></div><div class="tabs"><button class="active" id="build"><i data-lucide="box"></i>Сборка</button><button id="air"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/></svg><span>Потоки</span><small>Потоки</small></button></div><button id="measure" title="Размеры"><i data-lucide="ruler"></i><b>Размеры</b></button><button id="help" title="Управление"><i data-lucide="mouse"></i><b>Управление</b></button><button id="full" title="На весь экран"><i data-lucide="maximize"></i></button><select id="layoutMode" aria-label="Раскладка экрана"><option value="auto">Авто</option><option value="book">Книга</option><option value="table">Сгиб поперёк</option><option value="normal">Обычная</option></select></header>
 <main><section><div class="title"><label>Micro-ATX &nbsp; / &nbsp; White</label><h1>JONSBO <span>Z20</span></h1></div>
 <div id="scene"></div>
 <div id="actions"><button id="mountView" hidden aria-pressed="false">Крепление</button><button id="loomView" hidden aria-pressed="false">Кабели</button><button id="shieldView" hidden aria-pressed="false">Разъёмы</button><button id="flipGPU" hidden aria-pressed="false">Задняя пластина</button><button id="returnBuild" hidden>К сборке</button><button id="explode"><i data-lucide="layers"></i>Разобрать</button><select id="glass" aria-label="Боковая панель"><option value="glass">Стекло</option><option value="mesh">Mesh</option><option value="open">Без панели</option></select></div>
-<div id="studioTools"><button id="moreTools" aria-expanded="false" aria-label="Инструменты сцены">•••</button>
-<button id="macroView" aria-pressed="false" title="Макросъёмка · выберите точку">×3</button><button id="diagram" title="Взрыв-схема" aria-label="Взрыв-схема">↗</button><button id="night" aria-pressed="false" title="Вечерний свет" aria-label="Вечерний свет">◐</button>
-<button id="shellView" aria-pressed="false" title="Прозрачный корпус" aria-label="Прозрачный корпус"><i data-lucide="box"></i></button>
-<button id="liquid" aria-pressed="false" title="Движение жидкости СЖО">СЖО</button>
-<button id="snapshot" title="Сохранить PNG" aria-label="Сохранить PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="12.5" r="4"/></svg></button>
-</div><div id="legend" hidden>Скорость, м/с <div></div><output>0</output><output id="peak"></output></div><div class="zoom"><button id="plus" title="Приблизить"><i data-lucide="plus"></i></button><button id="minus" title="Отдалить"><i data-lucide="minus"></i></button><button id="reset" title="Сбросить вид"><i data-lucide="rotate-ccw"></i></button></div>
+<div id="legend" hidden>Скорость, м/с <div></div><output>0</output><output id="peak"></output></div>
 <div id="buildTransport" role="group" aria-label="Анимация сборки" hidden>
 <button id="buildPlay" aria-label="Пауза"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
 <div class="buildTrack"><div><b id="buildStage"></b><span id="buildTime"></span></div>
 <input type="range" min="0" max="1000" value="0" id="buildSeek" aria-label="Этап сборки"></div>
 <button id="buildExit" aria-label="Вернуться к собранному компьютеру" title="К сборке"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
 </div>
-<nav aria-label="Ракурс"><button class="active"><i data-lucide="box"></i>Обзор</button><button>Сбоку</button><button>Спереди</button><button>Сверху</button><button>Сзади</button><button>Снизу</button></nav>
+<div class="dock" role="group" aria-label="Управление сценой">
+ <details name="sceneMenu"><summary><i data-lucide="box"></i>Ракурс</summary><nav aria-label="Ракурс"><button class="active"><i data-lucide="box"></i>Обзор</button><button>Сбоку</button><button>Спереди</button><button>Сверху</button><button>Сзади</button><button>Снизу</button></nav></details>
+ <div class="zoom"><button id="plus" title="Приблизить"><i data-lucide="plus"></i></button><button id="minus" title="Отдалить"><i data-lucide="minus"></i></button><button id="reset" title="Сбросить вид"><i data-lucide="rotate-ccw"></i></button></div>
+ <details name="sceneMenu"><summary>Инструменты</summary><div id="studioTools"><button id="macroView" aria-pressed="false" title="Макросъёмка · выберите точку"><span>×3</span>Макросъёмка</button><button id="diagram" title="Взрыв-схема" aria-label="Взрыв-схема"><span>↗</span>Взрыв-схема</button><button id="night" aria-pressed="false" title="Вечерний свет" aria-label="Вечерний свет"><span>◐</span>Вечерний свет</button>
+<button id="shellView" aria-pressed="false" title="Прозрачный корпус" aria-label="Прозрачный корпус"><span><i data-lucide="box"></i></span>Прозрачный корпус</button>
+<button id="liquid" aria-pressed="false" title="Движение жидкости СЖО"><span>СЖО</span>Движение жидкости СЖО</button>
+<button id="snapshot" title="Сохранить PNG" aria-label="Сохранить PNG"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="12.5" r="4"/></svg></span>Сохранить PNG</button>
+</div></details>
+</div>
 </section><div id="bench">
  <div class="toolbar">
   <button id="run">Старт</button><button id="restart" title="Остановить и очистить график" aria-label="Сброс времени">↺</button>
@@ -37,7 +40,10 @@
 <div id="jump" role="group" aria-label="Разделы охлаждения"><button data-pane="overview" aria-pressed="true">Обзор</button><button data-pane="fans">Вентиляторы</button><button data-pane="options">Настройки</button></div>
  <div id="overview" class="labPane">
  <div id="instruments">
- <div id="layers"><button data-view="flow">Потоки</button><button data-view="heat">Нагрев</button><button data-view="volume">Объём</button><button data-view="pressure">Давление</button><button data-view="smoke">Дым</button></div>
+ <label class="layerChoice">На модели<select id="layer">
+  <option value="flow">Потоки воздуха</option><option value="heat">Нагрев</option>
+  <option value="volume">Объём</option><option value="pressure">Давление</option><option value="smoke">Дым</option>
+ </select></label>
  <div id="plane" hidden>
   <label class="row">Срез от стекла <output id="depthValue"></output></label>
   <input id="depth" type="range" min="0" max="22" value="8" aria-label="Глубина среза">
@@ -47,10 +53,11 @@
   <div id="outsideSmoke" hidden><button data-source="2">Под дном</button><button data-source="1">Спереди</button><button data-source="0">Сзади</button><button data-source="3">Сверху</button><button data-source="5" hidden>Сбоку</button></div>
   <button id="puff" hidden>Выпустить дым</button>
  </div>
- <div id="outlets"><button id="exterior" aria-pressed="true">Внешние потоки · м³/ч</button><div id="outletList"></div></div><div id="balance"></div>
+ <div id="outlets"><button id="exterior" aria-pressed="true">Внешние потоки</button></div>
 </div>
 
  <h3>После прогрева</h3><div id="thermal"></div>
+ <button id="openReport" aria-haspopup="dialog">Открыть отчёт <span>→</span></button>
 
  <details id="mountLab"><summary>Стол или подвес <span id="mountName">На столе</span></summary>
   <div class="mountChoice"><button data-mount="0">На столе</button><button data-mount="1">На подвесе</button></div>
@@ -68,8 +75,8 @@
   <div class="toolbar"><select id="goal" aria-label="Цель подбора"><option>Баланс</option><option>Холодный</option><option>Тихий</option><option>Чистый</option></select><button id="searchRig">Подобрать</button></div>
   <progress id="rigMeter" max="1" value="0"></progress><p id="progressRig" role="status"></p><div id="picks"></div>
  </details>
- <button id="showSummary">Открыть отчёт <span>→</span></button>
- <details><summary>Температуры и расход воздуха</summary><div id="partsHeat"></div><div class="stats"><div>Приток<b id="inlet">…</b></div><div>Вытяжка<b id="outlet">…</b></div></div>
+
+ <details><summary>Температуры и расход воздуха</summary><div id="balance"></div><div id="outletList" aria-label="Расход по сторонам, м³/ч"></div><div id="partsHeat"></div><div class="stats"><div>Приток<b id="inlet">…</b></div><div>Вытяжка<b id="outlet">…</b></div></div>
 
 <div class="row"><b>БП</b><span id="psuPath"></span><output id="psuRate"></output></div></details>
  <div class="pair"><button id="baseline">Запомнить для сравнения</button></div>
@@ -114,7 +121,7 @@
 </div>
  </article><article><h2><i data-lucide="layers"></i>Комплектующие</h2><div id="parts"></div></article>
 <article class="light"><h2><i data-lucide="lightbulb"></i>Подсветка<button id="power" role="switch" aria-label="Подсветка" aria-checked="true"></button></h2><div id="colors"></div></article></aside></main>
-<dialog><button id="close" title="Закрыть"><i data-lucide="x"></i></button><h2>Управление</h2><p>Нажмите на деталь в сцене или списке, чтобы рассмотреть её отдельно. Выберите материнскую плату и нажмите «Разъёмы», чтобы рассмотреть заднюю панель. В режиме «Корпус» можно снять стекло и переключать ракурсы пустого шасси. Выберите «Сзади», чтобы увидеть четыре заглушки. Нажмите «Разобрать», чтобы увидеть разборку по этапам. Кнопка «Собрать» меняет направление движения. Для осмотра нажмите паузу или передвиньте ползунок. Во вкладке «Потоки» меняйте обороты, направление и положение стекла. Расчёт выполняется для собранного ПК.</p><p>В режиме «Книга» модель и настройки находятся по сторонам сгиба. Для горизонтального сгиба выберите «Сгиб поперёк». В сборке кнопка ×3 приближает выбранную точку. Нажмите на модель, чтобы сместить центр. Стрелка ↗ открывает схему разборки с размерами расчётной области. Кнопка СЖО показывает условное движение жидкости, оранжевый контур идёт от помпы, голубой — обратно. Значок камеры сохраняет изображение без интерфейса. Перетаскивайте модель мышью или пальцем, чтобы вращать её.</p><p>Меняйте масштаб колёсиком мыши, жестом двумя пальцами или кнопками + и −.</p><p>Выберите комплектующее для крупного плана. Нажмите на него ещё раз, чтобы вернуться к обзору.</p></dialog>
+<dialog><button id="close" title="Закрыть"><i data-lucide="x"></i></button><h2>Управление</h2><p>Нажмите на деталь в сцене или списке, чтобы рассмотреть её отдельно. Выберите материнскую плату и нажмите «Разъёмы», чтобы рассмотреть заднюю панель. В режиме «Корпус» можно снять стекло и переключать ракурсы пустого шасси. Выберите «Сзади», чтобы увидеть четыре заглушки. Нажмите «Разобрать», чтобы увидеть разборку по этапам. Кнопка «Собрать» меняет направление движения. Для осмотра нажмите паузу или передвиньте ползунок. Во вкладке «Потоки» меняйте обороты, направление и положение стекла. Расчёт выполняется для собранного ПК.</p><p>В режиме «Книга» модель и настройки находятся по сторонам сгиба. Для горизонтального сгиба выберите «Сгиб поперёк». В меню «Инструменты» кнопка ×3 приближает выбранную точку. Нажмите на модель, чтобы сместить центр. Кнопка «Взрыв-схема» открывает схему разборки с размерами расчётной области. Кнопка СЖО показывает условное движение жидкости, оранжевый контур идёт от помпы, голубой — обратно. Кнопка «Сохранить PNG» сохраняет изображение без интерфейса. Перетаскивайте модель мышью или пальцем, чтобы вращать её.</p><p>Меняйте масштаб колёсиком мыши, жестом двумя пальцами или кнопками + и −.</p><p>Выберите комплектующее для крупного плана. Нажмите на него ещё раз, чтобы вернуться к обзору.</p></dialog>
 <dialog id="sizes"><button id="dismiss" title="Закрыть"><i data-lucide="x"></i></button>
 <h2>Размеры и точность модели</h2>
 <p>Размеры в миллиметрах. Для корпуса указаны глубина, ширина и высота. Ссылки ведут к спецификациям и чертежам.</p>

@@ -5330,7 +5330,7 @@ function punches(ctx){
  ctx.fillStyle="#fff"
 }
 // The fine dust screen is a perforated alpha mask, separate from the stamped shell.
-import './side.js?v=0.7.0'
+import './side.js?v=0.8.0'
 const sideGrid=globalThis.z20SidePanel
 function sideCover(z){
  const {width,height,pitch}=sideGrid
@@ -6108,8 +6108,8 @@ const scopeLab={mode:'flow',x:19,y:18,z:14,points:[],cloud:[]}
 function surroundings(){return globalThis.z20Placement(climate.env)}
 function setupScope(){
  const s=scopeLab
- for(const button of document.querySelectorAll('#layers button'))button.onclick=()=>{
-  s.mode=button.dataset.view;if(s.mode==='smoke')lab.showExterior=true;s.cloud=[];updateScope();Lf()
+ id('#layer').onchange=event=>{
+  s.mode=event.target.value;if(s.mode==='smoke')lab.showExterior=true;s.cloud=[];updateScope();Lf()
  }
  id('#depth').oninput=e=>{s.z=+id("#depth").max-Number(e.target.value);s.cloud=[];updateScope();paintFlow()}
  id('#puff').onclick=()=>s.source?smokeSource(s.source):emitSmoke()
@@ -6235,7 +6235,7 @@ function updateScope(){
   s.x=Math.round(s.x*nx/(s.nx||46));s.y=Math.round(s.y*ny/(s.ny||37));s.z=Math.round(s.z*(nz-1)/(s.nz-1||22))
   Object.assign(s,{nx,ny,nz});id('#depth').max=nz-1;id('#depth').value=nz-1-s.z
  }
- for(const b of document.querySelectorAll('#layers button'))b.setAttribute('aria-pressed',String(b.dataset.view===s.mode))
+ id('#layer').value=s.mode
  id('#plane').hidden=['flow','volume'].includes(s.mode)
  s.source=null
  id('[data-source="5"]').hidden=!lab.open&&!lab.sideMesh
@@ -6363,7 +6363,7 @@ function thermal(){
 }
 climateControls()
 
-import {createBench} from './bench.js?v=0.7.0'
+import {createBench} from './bench.js?v=0.8.0'
 function controls(){
  for(const [f,i] of [2,1,6,0,5].entries()){
   Ld.fans[f].rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
@@ -6397,7 +6397,7 @@ function calculate(background=false){
  paintFlow()
  lab.timer=setTimeout(()=>{
   if(!lab.wind)return
-  let worker=lab.worker=new Worker('./flow.js?v=0.7.0')
+  let worker=lab.worker=new Worker('./flow.js?v=0.8.0')
   worker.onerror=()=>{lab.pending=false;id('#reportMeta').textContent=id('#status').textContent='Не удалось рассчитать поток. Обновите страницу.'}
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return
@@ -6622,7 +6622,7 @@ function setupStudio(){
   if(!sheet.open)sheet.showModal()
   sheet.scrollTop=0
  }
- id('#openReport').onclick=id('#showSummary').onclick=openReport
+ id('#openReport').onclick=openReport
  id('#closeReport').onclick=()=>sheet.close()
  sheet.addEventListener('close',()=>{
   if(location.hash==='#report')history.replaceState(null,'',location.pathname+location.search)
@@ -6634,10 +6634,25 @@ function setupStudio(){
   for(const pane of document.querySelectorAll('.labPane'))pane.hidden=pane.id!==button.dataset.pane
   id('aside').scrollTop=0
  }
- id('#moreTools').onclick=()=>{
-  const active=id('#studioTools').classList.toggle('expanded')
-  id('#moreTools').setAttribute('aria-expanded',String(active))
+ const dock=id('.dock')
+ function dismissSceneMenu(restoreFocus){
+  const menu=dock.querySelector('details[open]')
+  if(!menu)return
+  menu.open=false
+  if(restoreFocus)menu.querySelector('summary').focus({preventScroll:true})
  }
+ document.addEventListener('pointerdown',event=>{
+  if(!event.target.closest('.dock details[open]'))dismissSceneMenu(false)
+ })
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape')dismissSceneMenu(true)
+ })
+ dock.addEventListener('click',event=>{
+  if(event.target.closest('button'))dismissSceneMenu(true)
+ })
+ dock.addEventListener('focusout',event=>{
+  if(event.relatedTarget&&!dock.contains(event.relatedTarget))dismissSceneMenu(false)
+ })
  id('#snapshot').onclick=()=>{
   const image=document.createElement('canvas'),source=sd.domElement
   const ctx=image.getContext('2d'),old=sd.getPixelRatio?.()||1

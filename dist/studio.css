@@ -1,7 +1,7 @@
 :root{--ink:#191a1d;--muted:#60636a;--line:1px solid #dedfe1;--accent:#fa5426;--bar:68px}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:500 1rem Manrope,sans-serif}
-header,button,.tabs,nav,h2,#actions,#colors,.pair,.stats,.row{display:flex;align-items:center}
+header,button,.tabs,h2,#actions,#colors,.pair,.stats,.row{display:flex;align-items:center}
 button{border:0;background:transparent;font:700 .875rem Manrope,sans-serif;color:inherit;cursor:pointer;justify-content:center;gap:8px;padding:0;transition:background .15s,color .15s}
 button:hover{background:#0001}
 button:focus-visible,summary:focus-visible{outline:2px solid #ca400d;outline-offset:2px}
@@ -24,20 +24,14 @@ section{position:relative;min-width:0;background:radial-gradient(ellipse at 32% 
 #scene:active{cursor:grabbing}
 canvas{display:block;touch-action:none}
 #scene canvas:first-child{filter:drop-shadow(0 12px 16px #161c2517)}
-.title,#actions,nav,.zoom,#legend{position:absolute}
+.title,#actions,#legend{position:absolute}
 .title{z-index:1;pointer-events:none;top:4%;left:4%;display:flex;flex-direction:column-reverse;gap:6px}
 h1{font-size:clamp(2rem,3.3vw,4rem);line-height:1;margin:0;letter-spacing:-.065em;font-weight:800}
 label{color:#51565d;font:600 .8125rem 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.04em}
 #actions{top:4%;right:4%;gap:8px}
 #actions button,.pair button,.row button{border:1px solid #18191c38;border-radius:6px;padding:10px 14px}
-#actions .active,nav .active,.pair button:first-child{color:white;background:var(--ink)}
+#actions .active,.pair button:first-child{color:white;background:var(--ink)}
 #glass:before{content:"";width:13px;height:15px;border:1.5px solid;border-radius:2px;transform:skewY(-10deg);background:linear-gradient(135deg,transparent 45%,currentColor 46% 50%,transparent 51%)}
-nav,.zoom{background:#fff;box-shadow:0 2px 6px #15181e10,0 8px 22px #15181e0d;border-radius:10px;padding:5px}
-nav{bottom:3.5%;left:50%;transform:translateX(-50%)}
-nav button,.zoom button{height:40px;border-radius:6px;padding:0 clamp(10px,1.1vw,22px)}
-.zoom{right:4%;top:50%;transform:translateY(-50%)}
-.zoom button{width:36px;padding:0}
-.zoom button:last-child{border-top:var(--line)}
 aside{overflow:auto;scrollbar-width:thin;padding:0 clamp(20px,2vw,34px);border-left:var(--line)}
 h2{font-size:1.16rem;letter-spacing:-.04em;margin:0;gap:10px;height:clamp(54px,8vh,84px)}
 aside article:not(.light) h2 svg{display:none}
@@ -59,7 +53,6 @@ em svg{width:23px;height:23px;stroke-width:1.5}
 #colors .active,#colors button:hover{outline:2px solid;outline-offset:3px}
 body.wind section{background:radial-gradient(#525861,#292d34);color:white}
 .wind label{color:#ddd}
-.wind nav,.wind .zoom{color:var(--ink)}
 .wind #glass{border-color:#fff8}
 #legend{bottom:15%;left:4%;width:132px;font-size:.8125rem}
 #legend div{height:5px;background:linear-gradient(90deg,#238aff,#39ffe5,#ffca50);margin:5px 0}
@@ -95,7 +88,7 @@ header{gap:2px;padding:0 3%}
 header>svg{width:24px}
 strong{font-size:1.13rem}
 .tabs{margin-left:auto;gap:14px}
-.tabs svg,.tabs span,#full,nav svg,#actions svg,#glass:before{display:none}
+.tabs svg,.tabs span,#full,#actions svg,#glass:before{display:none}
 small{display:inline!important;font:inherit}
 header>button{padding:8px}
 .tabs button,#actions button{font-size:.8125rem}
@@ -105,12 +98,6 @@ h1{font-size:clamp(1.25rem,5.6vw,2rem)}
 label{font-size:.6875rem;letter-spacing:0}
 #actions{top:18px;gap:4px}
 #actions button{padding:8px 7px;font-size:.75rem}
-nav{width:96%;padding:3px;bottom:12px}
-nav button{flex:1;padding:0;font-size:clamp(.65rem,3vw,.875rem);height:36px}
-.zoom{display:flex;top:66px;transform:none;padding:2px}
-.zoom button{height:30px;width:32px}
-.zoom button:last-child{border:0}
-.zoom svg{width:16px}
 #scene{inset:12% 0 11%}
 #legend{bottom:15%;background:#272c32d9;padding:5px;width:115px}
 dialog{padding:16px}
@@ -141,7 +128,6 @@ body:not(.wind) #actions button:not(.active):not([aria-pressed=true]):hover{back
 .powerDetail #actions button[aria-pressed=true]{color:white;background:var(--ink)}
 @media(max-width:540px){.powerDetail #actions{top:62px;left:4%;right:auto}}
 
-body.sequence nav{display:none}
 #buildTransport{position:absolute;display:flex;align-items:center;gap:14px;left:50%;transform:translateX(-50%);bottom:3.5%;width:min(440px,94%);padding:9px 12px;border-radius:14px;background:#fffffffa;box-shadow:0 2px 6px #15181e10,0 8px 22px #15181e17}
 #buildPlay,#buildExit{width:36px;height:36px;border-radius:50%;flex:none}
 #buildPlay{color:white;background:var(--ink)}
@@ -170,9 +156,9 @@ body.sequence nav{display:none}
 #flow label{display:block;min-width:0}
 #baseline{width:100%;color:var(--a)}
 #instruments{font-size:12px;color:#b9ccdc}
-#layers{display:grid;grid-template-columns:repeat(4,1fr);background:#09111a;padding:4px;border-radius:12px}
-#layers button,#puff{padding:10px 2px;font:inherit;font-weight:700;border-radius:8px;color:#aec1d1}
-#layers [aria-pressed=true],#puff{color:#81efef;background:#16404b;box-shadow:inset 0 0 0 1px #32616c}
+
+#puff{padding:10px 2px;font:inherit;font-weight:700;border-radius:8px;color:#aec1d1}
+#puff{color:#81efef;background:#16404b;box-shadow:inset 0 0 0 1px #32616c}
 #plane{background:#101b27;padding:12px;border-radius:10px;margin-top:8px}
 #plane .row{margin:0 0 8px}
 #pickHint,#profileLabel{font-size:11px;color:#a6bbce;margin:7px 0}
@@ -184,11 +170,11 @@ body.sequence nav{display:none}
 #legend output:last-child{float:right}
 #flow #balance,#flow #thermal>small,#flow #filters,#filters output{color:#455565}
 #flow #baseline{color:white;background:#1a222d}
-#flow #layers button[aria-pressed=false]{background:transparent!important;color:#c3d6e7!important;box-shadow:none}
-#flow #layers button[aria-pressed=true],#flow #puff{background:#154452!important;color:#95fffa!important}
+
+#flow #puff{background:#154452!important;color:#95fffa!important}
 #flow #plane label{display:flex;color:#e3edf8}
 #flow #plane output{color:#88efed}
-#flow #layers button:hover{outline:1px solid #65cfcb}
+
 #filters #clearMesh{color:#16545a;background:#e4f6f5;padding:6px;border-radius:6px}
 #bench,.badge{display:none}
 .wind #bench{display:block;background:#101924;color:#edf4fc;padding:12px 20px;font-size:12px;min-width:0}
@@ -198,7 +184,6 @@ body.sequence nav{display:none}
  .wind section{grid-area:1/1}
  .wind #bench{grid-area:2/1}
  .wind #scene{inset:13% 0 15%}
- .wind nav{bottom:2%}
 }
 .wind .badge{display:block;position:absolute;transform:translate(-50%,-50%);pointer-events:none;background:#07101ee6;border:1px solid currentColor;border-radius:6px;padding:4px 7px;font:600 11px monospace;white-space:nowrap}
 #badge0,#bench b:first-child{color:#ff9361}
@@ -253,27 +238,20 @@ section{background:radial-gradient(ellipse at 42% 34%,#ffffff 0%,#e0e8ef 49%,#a4
 body.wind section,body.evening section{background:radial-gradient(ellipse at 47% 42%,#40546a,#162331 68%,#0a1421);color:white}
 .evening .title label{color:#b4c7da}
 .evening #actions button{color:white;background:#162434;border-color:#536477}
-.evening nav,.evening .zoom{color:#172435}
 #layoutMode{display:none;margin-left:6px;max-width:118px;padding:8px;color:#304157;border:1px solid #d5dfe6;background:#f2f6fa;border-radius:8px;font:600 12px Manrope}
-#studioTools{position:absolute;display:flex;flex-direction:column;left:2.4%;top:43%;transform:translateY(-50%);padding:4px;border-radius:14px;background:#102234cb;box-shadow:0 6px 24px #08172730;border:1px solid #ffffff36;color:white}
-#studioTools button{width:39px;height:40px;border-radius:9px;font-size:11px}
-#studioTools #night{font-size:23px}
-#studioTools button:hover{background:#ffffff24}
-#studioTools button[aria-pressed=true]{color:#102a38;background:#8beae4}
-body:not(.wind) #liquid,.sequence #studioTools,.single #shellView{display:none}
+
 #jump{display:flex;gap:4px;background:white;padding:6px 0;position:sticky;top:0;z-index:3}
 #jump button{flex:1;background:#edf2f7;color:#314962;border-radius:8px;min-height:36px;font-size:12px}
 #jump button:hover,#jump button:focus{background:#d4edea;color:#065f59}
 #instruments,#filters,#maintenance,#settings{scroll-margin-top:54px}
-#flow #layers{grid-template-columns:repeat(5,auto);margin-top:5px}
-#layers button{min-height:40px}
+
 #flow .stats>div{background:#edf4f7;border-radius:10px;padding:10px;color:#436075}
 #flow .stats b{color:#12283a}
 #flow #settings{padding:10px 12px;background:#f0f5f8;border-radius:12px}
 #settings .row:first-child{margin-top:2px}
 #flow #maintenance summary,#flow summary{min-height:32px;line-height:32px}
 #flow input[type=range]{min-height:28px;touch-action:pan-y}
-#flow #jump,#flow #layers,#flow #thermal{font-variant-numeric:tabular-nums}
+#flow #jump,#flow #thermal{font-variant-numeric:tabular-nums}
 #flow #thermal>div{background:linear-gradient(130deg,#20364a,#0d1826)}
 #trace,#profile{touch-action:pan-y}
 #bench{border-top:1px solid #3c5165}
@@ -303,30 +281,22 @@ body.wind[data-layout=table] main aside{grid-area:2/2/3/3}
 body.wind[data-layout=table] #bench{grid-area:2/1;padding:16px 12px;height:100%;overflow:auto}
 body.wind[data-layout=table] #trace{height:clamp(80px,22dvh,190px)}
 body[data-layout=table] #scene{inset:1% 0 12%}
-body[data-layout=table] #studioTools{top:51%;left:3%;flex-direction:row}
-body[data-layout=table] nav{bottom:1%;padding:2px}
-body[data-layout=table] nav button{height:32px}
+
 body[data-layout=table] .title{top:4%}
 body[data-layout=table] h1{font-size:22px}
-body[data-layout=table] #legend{bottom:18%}
 @container (max-width:560px){
  .title{top:14px;left:12px;gap:4px}
  .title h1{font-size:clamp(17px,5.3cqw,26px)}
  .title label{font-size:9px}
  #actions{right:10px;top:12px;gap:4px}
  #actions button{font-size:11px;padding:8px 7px;min-height:35px}
- #actions svg,#glass:before,nav svg{display:none}
- nav{width:96%;padding:3px;bottom:9px}
- nav button{padding:0;flex:1;font-size:clamp(10px,2.9cqw,13px);height:36px}
- #studioTools{top:62px;transform:none;flex-direction:row;left:12px;padding:2px;border-radius:10px}
- #studioTools button{width:36px;height:34px}
- .zoom{top:62px;right:10px;transform:none;display:flex;padding:2px}
- .zoom button{height:34px;width:34px;border:none!important}
+ #actions svg,#glass:before{display:none}
+
  body.wind #scene,#scene{inset:16% 0 10%}
  #legend{bottom:58px;left:10px;font-size:10px;width:114px}
 }
 @container (max-width:340px){
- #flow #layers button{font-size:10px}
+
  #jump button{font-size:11px}
  #flow #thermal>div{padding:7px}
  #flow #thermal b{font-size:16px}
@@ -350,10 +320,8 @@ body[data-layout=table] #legend{bottom:18%}
  header>button{padding:5px}
 }
 body.evening:not(.wind) #actions button:not(.active):not([aria-pressed=true]){background:#1b2b3c;color:white;border-color:#688199}
-body[data-layout=table] #studioTools{top:43%}
+
 @media(min-width:620px) and (max-width:730px){header strong{display:none}.tabs{margin-left:3px}}
-@media(max-height:650px){body[data-layout=table] #legend{bottom:8%}body[data-layout=table] #studioTools{top:40%}}
-@media(max-width:619px){body.wind #legend{bottom:54px}}
 #engineering{background:#102131;color:#d9e8ee;border-radius:14px;padding:14px;margin:14px 0;font-size:12px}
 #engineering .engHead,#gridSize,#surfaceTemps{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:6px 0 12px}
 #engineering strong{font-size:16px;letter-spacing:-.4px}
@@ -371,13 +339,13 @@ body[data-layout=table] #studioTools{top:43%}
 #jump button{font-size:clamp(10px,3.3cqw,12px)}
 #gridSize{flex-wrap:wrap}
 .wind #diagram,.wind #macroView{display:none}
-#studioTools #diagram{font-size:20px}
+
 @container(max-width:440px){
- #studioTools button{width:33px}
+
  #flow #jump button{font-size:10px}
 }
-@media(max-width:360px){#studioTools button{width:30px}}
-body.sequence .zoom,body.sequence .title{display:none}
+
+body.sequence .title{display:none}
 body.sequence #scene{inset:10% 0 14%}
 body[data-layout=table].sequence #scene{inset:12% 0 18%}
 #engineering #gridSize{justify-content:flex-start}
@@ -389,16 +357,14 @@ body[data-layout=table].sequence #scene{inset:12% 0 18%}
 }
 
 /* Compact workspace and report */
-#studioTools:not(.expanded)>button:not(#moreTools){display:none}
-#studioTools #moreTools{letter-spacing:1px;font-size:12px}
-#studioTools.expanded{z-index:4}
+
 #flow #jump{padding:14px 0 10px;gap:4px}
 #flow #jump button{font-size:12px;min-height:42px;padding:0 7px;letter-spacing:0}
 #flow #jump button[aria-pressed=true]{color:white;background:#193348}
 #flow #jump button:nth-child(2){flex:1.55}
 #flow .labPane{padding-top:6px}
 #flow h3{margin:18px 0 10px;font-size:15px}
-#flow #showSummary,#flow #exterior{width:100%;border-radius:10px;padding:13px 15px;background:#12675f;color:white;justify-content:space-between;margin:10px 0 17px}
+#flow #openReport,#flow #exterior{width:100%;border-radius:10px;padding:13px 15px;background:#12675f;color:white;justify-content:space-between;margin:10px 0 17px}
 #flow #exterior{background:#e8eff5;color:#193650;justify-content:center}
 #flow #exterior[aria-pressed=true]{background:#193650;color:white}
 #flow #baseline{background:#eef3f6;color:#254054;border:none}
@@ -446,8 +412,7 @@ body.wind:not(.recording)[data-layout=book] main{grid-template-rows:minmax(0,1fr
  .tabs{gap:12px;margin-left:auto}
  header>button{padding:6px}
  .tabs button{font-size:13px}
- #studioTools.expanded{background:#102234}
- #studioTools.expanded~.zoom{visibility:hidden}
+
 }
 @media(max-width:380px){header>svg{display:none}.tabs{gap:9px}header strong{font-size:15px}}
 @media(max-width:340px){header strong{display:none}.tabs{margin-left:3px}}
@@ -530,3 +495,46 @@ body.wind #actions #glass,body.evening #actions #glass{background:#20354b;color:
 #mountResult :is(td,th){padding:7px 3px;border-bottom:1px solid #e0eaf2}
 #mountResult th:first-child{text-align:left}
 #mountResult td:last-child{background:#e5f5f4;color:#075c5e;font-weight:bold}
+
+/* Управление сценой */
+.dock,.dock nav,#studioTools{
+ background:#fff;color:#192838;border-radius:14px;padding:5px;
+ box-shadow:0 4px 20px #0f233522,0 1px 3px #0f233515
+}
+.dock{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;width:max-content}
+.dock details{margin:0;padding:0;border:0}
+.dock summary,.dock button{height:40px;padding:0 14px;display:flex;align-items:center;gap:8px;font-size:13px;border-radius:9px}
+.dock summary::-webkit-details-marker{display:none}
+.dock summary svg{width:18px;height:18px}
+.dock summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(-45deg);margin-top:4px}
+.dock summary:hover,.dock button:hover{background:#edf2f6}
+.dock details[open] summary,.dock button.active,#studioTools [aria-pressed=true]{background:#193348;color:white}
+.dock .zoom{display:flex;border-inline:var(--line);padding:0 5px;margin:0 4px}
+.dock .zoom button{padding:0;width:40px;border:0}
+.dock details nav,#studioTools{
+ position:absolute;bottom:calc(100% + 8px);left:0;transform:none;width:162px;
+ display:block;overflow:auto;max-height:min(46dvh,290px);padding:5px
+}
+#studioTools{left:auto;right:0;width:240px}
+.dock details button{width:100%;justify-content:flex-start;font-size:13px;height:40px}
+.dock nav svg{display:none}
+#studioTools span{display:grid;place-items:center;width:22px;font-size:14px}
+#studioTools #night span,#studioTools #diagram span{font-size:21px}
+body:not(.wind) #liquid,.sequence .dock,.single #shellView{display:none}
+body.wind section #legend{bottom:76px}
+#actions #explode{background:#193348;color:white;border-radius:9px;border-color:transparent}
+#actions #explode:hover{background:#294961}
+#flow .layerChoice{display:flex;align-items:center;justify-content:space-between;font:700 13px Manrope;text-transform:none;letter-spacing:0;color:#193348;gap:6px}
+#flow #layer{background:white;border:1px solid #cad6df;color:#193348;font:700 13px Manrope;padding:9px;border-radius:9px;min-width:0;max-width:65%;cursor:pointer}
+#flow #outlets{padding:3px 10px}
+#flow #outletList:not([hidden]){margin-bottom:14px}
+#flow #outletList:not([hidden]):before{content:"По сторонам, м³/ч";font-weight:700}
+@container (max-width:550px){
+ .dock{bottom:9px;padding:3px}
+ .dock summary{padding:0 8px;font-size:12px;gap:6px}
+ .dock summary svg{display:none}
+ .dock .zoom{padding:0 2px;margin:0 2px}
+ .dock .zoom button{width:32px}
+ body.wind section #legend{bottom:61px}
+}
+@media(max-height:650px){.dock details nav,#studioTools{max-height:36dvh}}
