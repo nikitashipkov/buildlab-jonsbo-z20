@@ -226,7 +226,7 @@ test('report deep link loads measured results and exports them on mobile', async
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:376,height:820});
-  await page.goto(address+'?v=0.6.1#report');
+  await page.goto(address+'?v=0.6.2#report');
   await expect(page.locator('#reportSheet')).toBeVisible();
   await expect(page.locator('#reportNumbers b')).toHaveCount(4);
   await expect(page.locator('#findings')).toContainText('Пик воздуха');
@@ -319,7 +319,7 @@ test('side mesh passes air through the perforations only',()=>{
   expect(mesh.incomingFlow[5]).toBeGreaterThan(0);
   expect(mesh.incomingFlow[5]).toBeLessThan(open.incomingFlow[5]);
   expect(mesh.outside.discharge[5]).toBeGreaterThan(0);
-  expect(mesh.outside.intakes.filter(j=>j.d===5).every(j=>Math.abs(j.pos[0])<164.5&&Math.abs(j.pos[1])<126.5)).toBe(true);
+  expect(mesh.outside.intakes.filter(j=>j.d===5).every(j=>Math.abs(j.pos[0])<162+185/46&&Math.abs(j.pos[1])<123+147.5/37)).toBe(true);
 });
 
 test('side panel selection changes airflow and survives profile loading',async({page})=>{
@@ -345,4 +345,22 @@ test('side panel selection changes airflow and survives profile loading',async({
   await page.locator('#glass').selectOption('glass');
   await expect(page.locator('#inlet')).toHaveText(/м³/);
   await expect(page.locator('#outletList')).not.toContainText('Сбоку');
+});
+
+test('side perforations and both solver grids agree on open area',()=>{
+  const panel=require('../dist/side.js');
+  const holes=[];
+  panel.holes((x,y,r)=>holes.push([x,y,r]));
+  expect(holes.length).toBe(8856);
+  expect(holes[0]).toEqual([1.5,1.5,.75]);
+  expect(holes[108]).toEqual([1.5,4.5,.75]);
+  expect(holes.at(-1)).toEqual([322.5,244.5,.75]);
+  expect(panel.porosity).toBeCloseTo(Math.PI/16,8);
+  for(const [nx,ny] of [[46,37],[62,49]]){
+    const dx=370/nx,dy=295/ny;
+    let area=0;
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)
+      area+=dx*dy*panel.conductance((i+.5)*dx-185,(j+.5)*dy-147.5,dx,dy);
+    expect(area).toBeCloseTo(8856*Math.PI*.75**2,6);
+  }
 });

@@ -1,3 +1,5 @@
+if(typeof importScripts==='function')importScripts('./side.js?v=0.6.2')
+const sideGrid=typeof module==='undefined'?globalThis.z20SidePanel:require('./side.js')
 // Steady finite-volume pressure network. Lengths in mm, pressure Pa, velocity m/s.
 function field({env={},aging,quick,rpm,sign,open,sideMesh,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=[]}){
  const [X,Y,Z]=env.fine?[62,49,31]:[46,37,23]
@@ -47,10 +49,8 @@ function field({env={},aging,quick,rpm,sign,open,sideMesh,load:[room,cpu,gpu]=[2
    let area=h[(l+1)%3]*h[(l+2)%3]/64
    let outer=positive?[i===X-1,j===Y-1,k===Z-1][l]:[!i,!j,!k][l]
    if(outer){
-    // Side screen matches the opposite 329 x 253 mm opening. Staggered
-    // holes have radius 0.37 pitch. Use free area as relative conductance.
-    const perforated=sideMesh&&Math.abs((i-mx)*h[0])<164.5&&Math.abs((j-my)*h[1])<126.5
-    let pass=l===2?(positive?(open?2:perforated?Math.PI*.37**2/.866:0):0):l===1?(i*scale>1.5&&(X-i-1)*scale>1.5&&k*scale>1.5&&(Z-k-1)*scale>1.5?(positive?.45:.31):0):
+    const sidePass=l===2&&positive&&sideMesh?sideGrid.conductance((i-mx)*h[0],(j-my)*h[1],h[0],h[1]):0
+    let pass=l===2?(positive?(open?2:sidePass):0):l===1?(i*scale>1.5&&(X-i-1)*scale>1.5&&k*scale>1.5&&(Z-k-1)*scale>1.5?(positive?.45:.31):0):
       positive?(j*scale>8.5&&j*scale<34.5&&k>0&&k<Z-1?.37:0):(j*scale>13.5&&j*scale<33.5&&k*scale>6.5&&k<Z-1?.35:0)
     diag[a]+=g[m]=pass*area/(1+pass*resistance[d])
    }else if(!solid[q]){

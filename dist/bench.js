@@ -1,4 +1,4 @@
-import { setupListening } from './sound.js?v=0.6.1'
+import { setupListening } from './sound.js?v=0.6.2'
 // Fan indices follow the original five groups, then the second and third rotors.
 export function createBench({lab,climate,calculate,refresh,project,camera}) {
  const el=s=>document.querySelector(s)
@@ -327,7 +327,7 @@ function createMaintenance({lab,climate,calculate,apply}){
   const queue=candidates(lab,climate)
   el('#searchRig').textContent='Стоп'
   el('#goal').disabled=true
-  worker=new Worker('./flow.js?v=0.6.1')
+  worker=new Worker('./flow.js?v=0.6.2')
   let iteration=0
   function next(){
    el('#progressRig').textContent='Проверено '+results.length+' / '+queue.length
@@ -438,7 +438,7 @@ function engineeringPanel(lab,climate,calculate){
   if(climate.mesh[0])jobs.push(['Без нижней сетки',{mesh:[0,...climate.mesh.slice(1)],quick:true}])
   if([0,5].some(i=>lab.rpm[i]<1800))jobs.push(['Дно +300 об/мин (до 1800)',{rpm:lab.rpm.map((r,i)=>[0,5].includes(i)?Math.min(1800,r+300):r),quick:true}])
   const values=[]
-  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.6.1')
+  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.6.2')
   function next(){
    output.textContent='Проверено '+values.length+' / '+jobs.length
    if(values.length<jobs.length){worker.postMessage({...base,...jobs[values.length][1]});return}

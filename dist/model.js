@@ -5330,10 +5330,28 @@ function punches(ctx){
  ctx.fillStyle="#fff"
 }
 // The fine dust screen is a perforated alpha mask, separate from the stamped shell.
+import './side.js?v=0.6.2'
+const sideGrid=globalThis.z20SidePanel
+function sideCover(z){
+ const {width,height,pitch}=sideGrid
+ const rim=Vd(0,0,z-.1*Math.sign(z),370,295,'z',c=>{
+  punches(c);punch(c,185,147.5,width,height,0)
+ })
+ const screen=screenPanel(0,0,z,width,height,'side',pitch,0xeeeeef)
+ return [rim,screen]
+}
 function screenPanel(x,y,z,w,h,turn,pitch,metal,cutouts){
  const W=Math.round(w*6),H=Math.round(h*6)
  const screen=Sd(W,H,(c)=>{
   c.fillStyle='#fff';c.fillRect(0,0,W,H);punches(c)
+  if(turn==='side'){
+   c.beginPath()
+   sideGrid.holes((x,y,r)=>{
+    c.moveTo((x+r)*6,y*6);c.arc(x*6,y*6,r*6,0,ld*2)
+   })
+   c.fill()
+   return
+  }
   let d=pitch*6
   for(let j=0;j*d*.866<H+d;j++){
    c.beginPath()
@@ -5377,8 +5395,7 @@ screenPanel(0,146,0,349,168,'floor',1.85,0x9c9b9a)
 Bd(186.95,-69,-76,.57,.1,hd)
 for(let z of [-85,85])$(0,145.5,z,353,1.1,5,Md,.4)
 // Opposite side panel and motherboard mounting tray with CPU access window.
-Vd(0,0,-92.1,370,295,'z',c=>{punches(c);punch(c,185,147.5,329,253,3)}).rotation.set(0,0,0)
-screenPanel(0,0,-92.2,331,255,'side',3.1,0xeeeeef)
+sideCover(-92.2)
 Vd(-3,0,-89.5,350,278,'z',c=>{
  punches(c)
  punch(c,120,105,154,141,7)
@@ -5409,9 +5426,7 @@ function caseHandle(){
  $(0,174,0,194,3,32,Md,1.2)
 }
 function meshCover(){
- const rim=Vd(0,0,94.9,370,295,'z',c=>{punches(c);punch(c,185,147.5,329,253,3)})
- const screen=screenPanel(0,0,95,331,255,'side',3.1,0xeeeeef)
- for(const part of [rim,screen]){
+ for(const part of sideCover(95)){
   part.userData.meshCover=true
   part.visible=false
  }
@@ -6330,7 +6345,7 @@ function thermal(){
 }
 climateControls()
 
-import {createBench} from './bench.js?v=0.6.1'
+import {createBench} from './bench.js?v=0.6.2'
 function controls(){
  for(const [f,i] of [2,1,6,0,5].entries()){
   Ld.fans[f].rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
@@ -6364,7 +6379,7 @@ function calculate(background=false){
  paintFlow()
  lab.timer=setTimeout(()=>{
   if(!lab.wind)return
-  let worker=lab.worker=new Worker('./flow.js?v=0.6.1')
+  let worker=lab.worker=new Worker('./flow.js?v=0.6.2')
   worker.onerror=()=>{lab.pending=false;id('#reportMeta').textContent=id('#status').textContent='Не удалось рассчитать поток. Обновите страницу.'}
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return
