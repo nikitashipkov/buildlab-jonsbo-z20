@@ -480,3 +480,8 @@ body.wind:is([data-layout=book],[data-layout=normal]) #bench{padding-block:7px}
 @media(max-width:375px){#bench #soundBar button{font-size:10px;padding:4px}#bench .readouts{gap:2px}}
 body[data-layout=book] #soundPanel{inset:calc(var(--bar) + 10px) 0 auto 50%;width:min(360px,calc(50vw - 24px));max-height:calc(100dvh - var(--bar) - 24px)}
 body[data-layout=table] #soundPanel{inset:calc(50dvh + 8px) 0 auto 50%;width:min(360px,calc(50vw - 24px));max-height:calc(50dvh - 16px)}
+#flow #outlets{margin:10px 0;padding:9px 11px;background:#edf3f7;border-radius:10px}
+#flow #outlets #exterior{margin:0;padding:0;min-height:32px;background:transparent;color:#193650;font-size:13px}
+#outlets #exterior:after{content:"Выкл";color:#586875}
+#outlets #exterior[aria-pressed=true]:after{content:"Вкл";color:#137266}
+#outletList{display:flex;flex-wrap:wrap;gap:4px 12px;color:#41596b;font-size:12px;font-variant-numeric:tabular-nums}

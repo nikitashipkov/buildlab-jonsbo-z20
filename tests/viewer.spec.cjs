@@ -72,6 +72,11 @@ test('calculates intake and exhaust in the airflow view', async ({ page }) => {
   expect(worker.url().split('?')[0]).toBe(`${address}flow.js`);
   await expect(page.locator('#inlet')).toHaveText(/\d+\.\d м³\/ч/);
   await expect(page.locator('#outlet')).toHaveText(/\d+\.\d м³\/ч/);
+  await expect(page.locator('#exterior')).toHaveAttribute('aria-pressed','true');
+  await page.locator('[data-pane=overview]').press('Enter');
+  await expect(page.locator('#outletList')).toContainText('Сверху');
+  await page.locator('#exterior').press('Enter');
+  await expect(page.locator('#outletList')).toBeHidden();
 });
 
 test('PSU drives airflow independently and responds to the front mesh', () => {
@@ -199,6 +204,9 @@ test('refinement and external discharge respect the selected boundaries', () => 
   expect(f.grid).toEqual([62,49,31]);
   expect(f.temperature.length).toBe(62*49*31);
   expect(f.outside.jets.length).toBeGreaterThan(0);
+  expect(f.outside.discharge.reduce((sum,q)=>sum+q,0)).toBeCloseTo(f.outlet,5);
+  expect(f.outside.jets.every(j=>Number.isFinite(j.speed)&&j.speed>0)).toBe(true);
+  expect(f.outside.jets.some(j=>j.d===0&&j.path.at(-1)[1]>j.path[0][1])).toBe(true);
   expect(f.outside.wall).toBeGreaterThan(25);
   expect(f.outside.desk).toBeGreaterThanOrEqual(25);
   expect(Math.abs(f.inlet-f.outlet)).toBeLessThan(.02);
@@ -212,7 +220,7 @@ test('report deep link loads measured results and exports them on mobile', async
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:376,height:820});
-  await page.goto(address+'?v=0.5.0#report');
+  await page.goto(address+'?v=0.5.1#report');
   await expect(page.locator('#reportSheet')).toBeVisible();
   await expect(page.locator('#reportNumbers b')).toHaveCount(4);
   await expect(page.locator('#findings')).toContainText('Пик воздуха');

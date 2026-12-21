@@ -91,7 +91,7 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
     if(flow<0){
      incomingFlow[d]-=flow;inlet-=flow
      dust-=flow*(aperture[d]?aperture[d]/(aperture[d]+180):1)
-    }else if(flow>0){outlet+=flow;if(!quick)ports.push([a,d,flow,(a%X-mx)*h[0],(Math.floor(a/X)%Y-my)*h[1],(Math.floor(a/S)-mz)*h[2]])}}
+    }else if(flow>0){outlet+=flow;if(!quick)ports.push([a,d,flow,(a%X-mx)*h[0],(Math.floor(a/X)%Y-my)*h[1],(Math.floor(a/S)-mz)*h[2],u])}}
   }
   let speed=Math.hypot(vel[3*a],vel[3*a+1],vel[3*a+2]);peak=Math.max(peak,speed)
   if(speed>.04)seeds.push(a)
@@ -157,12 +157,13 @@ faces,vel,solid,seeds,peak,inlet,outlet,err}
 // Discharge-weighted plume approximation outside the enclosure.
 // Surfaces exchange heat with room air as well as the incident stream.
 function exterior(ports,temperature,ambient,wall,gap){
- const jets=[],zones=new Map(),loads=[0,0],weights=[0,0]
- for(const [a,d,q,x,y,z] of ports){
+ const discharge=Array(6).fill(0),jets=[],zones=new Map(),loads=[0,0],weights=[0,0]
+ for(const [a,d,q,x,y,z,speed] of ports){
+  discharge[d]+=q
   const key=d+':'+Math.floor((d<2?y:x)/28)+':'+Math.floor((d===5?y:z)/36)
-  if(!zones.has(key))zones.set(key,{d,q:0,x:0,y:0,z:0,heat:0})
+  if(!zones.has(key))zones.set(key,{d,q:0,x:0,y:0,z:0,heat:0,velocity:0})
   const v=zones.get(key)
-  v.q+=q;v.x+=x*q;v.y+=y*q;v.z+=z*q;v.heat+=q*(temperature[a]-ambient)
+  v.velocity+=speed*q;v.q+=q;v.x+=x*q;v.y+=y*q;v.z+=z*q;v.heat+=q*(temperature[a]-ambient)
  }
  for(const v of zones.values()){
   const {d,q}=v
@@ -177,17 +178,18 @@ function exterior(ports,temperature,ambient,wall,gap){
   if(q<.012)continue
   const path=[]
   for(let n=0;n<=16;n++){
-   const r=n*13,coord=p.slice(),bend=Math.max(0,r-distance)
+   const r=n*(d===0?Math.min(350,wall+105)/16:13),coord=p.slice(),bend=Math.max(0,r-distance)
    coord[axis]+=dir*Math.min(distance,r)
    if(d===0)coord[1]+=bend
+   if(d===3)coord[0]+=p[0]*.15*(r/208)**2
    if(d===2)coord[0]+=bend*(p[0]<0?-1:1)
    if(axis!==1)coord[1]+=Math.min(.2,delta/180)*r*r/210
    coord[0]=Math.max(-185-wall,coord[0])
    path.push(coord)
   }
-  jets.push({q,delta,path})
+  jets.push({d,q,delta,path,speed:Math.max(.18,Math.min(1.3,v.velocity/q*.85))})
  }
- return {jets,wall:ambient+loads[0]/(weights[0]+12),desk:ambient+loads[1]/(weights[1]+18)}
+ return {jets,discharge,wall:ambient+loads[0]/(weights[0]+12),desk:ambient+loads[1]/(weights[1]+18)}
 }
 
 function solve(input){
