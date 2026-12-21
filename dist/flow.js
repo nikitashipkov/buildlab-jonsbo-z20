@@ -1,6 +1,6 @@
-if(typeof importScripts==='function')importScripts('./mount.js?v=0.8.0')
+if(typeof importScripts==='function')importScripts('./mount.js?v=0.8.1')
 const resolvePlacement=typeof module==='undefined'?globalThis.z20Placement:require('./mount.js')
-if(typeof importScripts==='function')importScripts('./side.js?v=0.8.0')
+if(typeof importScripts==='function')importScripts('./side.js?v=0.8.1')
 const sideGrid=typeof module==='undefined'?globalThis.z20SidePanel:require('./side.js')
 // Steady finite-volume pressure network. Lengths in mm, pressure Pa, velocity m/s.
 // Filter slots follow the UI. Pressure faces are rear, front, bottom, roof, fixed, removable.
