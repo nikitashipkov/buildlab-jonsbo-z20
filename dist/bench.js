@@ -1,4 +1,4 @@
-import { setupListening } from './sound.js?v=0.6.2'
+import { setupListening } from './sound.js?v=0.6.3'
 // Fan indices follow the original five groups, then the second and third rotors.
 export function createBench({lab,climate,calculate,refresh,project,camera}) {
  const el=s=>document.querySelector(s)
@@ -103,7 +103,7 @@ export function createBench({lab,climate,calculate,refresh,project,camera}) {
  el('#applyRig').onclick=()=>{
   const p=profiles()[storage.value];if(!p)return
   reset();lab.paused=false;lab.rpm=p.rpm;lab.sign=p.sign;curves=p.curves
-  climate.mesh=p.mesh;climate.load=p.load;maintenance.restore(p.env)
+  climate.mesh=[...p.mesh.slice(0,4),p.mesh[4]||0];climate.load=p.load;maintenance.restore(p.env)
   refresh();redrawFans()
   el('#glass').value=p.sideMesh?'mesh':p.open?'open':'glass'
   el('#glass').onchange()
@@ -197,11 +197,11 @@ function candidates(lab,climate){
   [[25,40,65,100],[15,30,55,90],1150,900],
   [[30,55,85,100],[25,45,75,100],1600,1300],
   [[20,25,40,70],[15,20,30,60],650,550]
- ])for(const direction of [-1,1])for(const size of [100,350]){
+ ])for(const direction of [-1,1])for(const size of [100,350])for(const side of (lab.sideMesh?[100,200]:[base.mesh[4]])){
   const rpm=base.rpm.slice(),sign=base.sign.slice(),mesh=base.mesh.slice()
   rpm[0]=rpm[5]=bottom;rpm[2]=rear
   sign[0]=sign[5]=sign[1]=sign[6]=1;sign[2]=direction
-  mesh[0]=mesh[3]=size;mesh[2]=direction===1?size:0
+  mesh[4]=side;mesh[0]=mesh[3]=size;mesh[2]=direction===1?size:0
   const control=rpm.map((_,i)=>i===4?null:
    [1,6].includes(i)?{sensor:1,points:cpu}:
    [3,7,8].includes(i)?{sensor:2,points:gpu}:{sensor:0,points:[25,45,75,100]})
@@ -257,9 +257,9 @@ function createMaintenance({lab,climate,calculate,apply}){
   el('#returnHeat').textContent=f?'Подогрев притока из-за возврата воздуха · +'+f.recycled.toFixed(1)+' °C':''
   if(!f)return
   const amounts=[f.aging.inside,...f.aging.filters]
-  const labels=['Внутри','Сзади','Спереди','Дно','Крыша']
+  const labels=['Внутри','Сзади','Спереди','Дно','Крыша','','Mesh изнутри']
   amounts.forEach((v,i)=>{
-   if(i&&!climate.mesh[[2,3,0,1][i-1]])return
+   if(i===5||i===6&&!lab.sideMesh||i&&!climate.mesh[[2,3,0,1,-1,4][i-1]])return
    const percent=Math.round(v*100)+'%'
    el('#deposits').insertAdjacentHTML('beforeend','<div>'+labels[i]+'<i style="--dust:'+percent+'"></i>'+percent+'</div>')
   })
@@ -302,7 +302,7 @@ function createMaintenance({lab,climate,calculate,apply}){
     <svg viewBox="0 0 310 114" aria-label="Мощность вентиляторов по температуре" role="img">
     <path d="M20 8H290M20 48H290M20 88H290" stroke="#d7e3ed"/>${line(1,'#ed662c')+line(3,'#049790')}
     <g font-size="12" fill="#46617a"><text x="0" y="43">%</text>${[30,50,70,90].map((t,i)=>`<text x="${20+90*i}" y="108" text-anchor="middle">${t}°</text>`).join('')}</g></svg>
-    <p>Дно на вдув · ${r.rpm[0]} об/мин<br>Сзади на ${r.sign[2]>0?'вдув':'выдув'} · ${r.rpm[2]} об/мин<br>Фильтры · ${r.mesh[0]} мкм снизу и спереди${r.mesh[2]?', а также сзади':'. Сзади без сетки'}</p>
+    <p>Дно на вдув · ${r.rpm[0]} об/мин<br>Сзади на ${r.sign[2]>0?'вдув':'выдув'} · ${r.rpm[2]} об/мин<br>Фильтры · ${r.mesh[0]} мкм снизу и спереди${r.mesh[2]?', а также сзади':'. Сзади без сетки'}${lab.sideMesh?'<br>Изнутри Mesh · '+r.mesh[4]+' мкм':''}</p>
     <button id="acceptRig">Применить профиль</button>`
    el('#acceptRig').onclick=()=>{
     if(key()!==activeKey)return
@@ -327,7 +327,7 @@ function createMaintenance({lab,climate,calculate,apply}){
   const queue=candidates(lab,climate)
   el('#searchRig').textContent='Стоп'
   el('#goal').disabled=true
-  worker=new Worker('./flow.js?v=0.6.2')
+  worker=new Worker('./flow.js?v=0.6.3')
   let iteration=0
   function next(){
    el('#progressRig').textContent='Проверено '+results.length+' / '+queue.length
@@ -435,10 +435,11 @@ function engineeringPanel(lab,climate,calculate){
   const jobs=[['Сетка '+(env.fine?'8':'6')+' мм',{env:{...env,fine:!env.fine}}]]
   if(env.days)jobs.push(['Чистка',{env:{...env,days:0},quick:true}])
   if(env.wall<300||env.gap<35)jobs.push(['Зазоры ≥ 300 / 35 мм',{env:{...env,wall:Math.max(env.wall,300),gap:Math.max(env.gap,35)},quick:true}])
+  if(lab.sideMesh&&climate.mesh[4])jobs.push(['Без фильтра изнутри Mesh',{mesh:climate.mesh.slice(0,4),quick:true}])
   if(climate.mesh[0])jobs.push(['Без нижней сетки',{mesh:[0,...climate.mesh.slice(1)],quick:true}])
   if([0,5].some(i=>lab.rpm[i]<1800))jobs.push(['Дно +300 об/мин (до 1800)',{rpm:lab.rpm.map((r,i)=>[0,5].includes(i)?Math.min(1800,r+300):r),quick:true}])
   const values=[]
-  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.6.2')
+  compare.textContent='Остановить';worker=new Worker('./flow.js?v=0.6.3')
   function next(){
    output.textContent='Проверено '+values.length+' / '+jobs.length
    if(values.length<jobs.length){worker.postMessage({...base,...jobs[values.length][1]});return}
@@ -461,7 +462,7 @@ function engineeringPanel(lab,climate,calculate){
    'Комната / CPU / GPU: '+climate.load.join(' / ')+' (°C, Вт, Вт)',
    'Сзади / снизу: '+climate.env.wall+' / '+climate.env.gap+' мм',
    'Боковая панель: '+(lab.sideMesh?'Mesh':lab.open?'снята':'стекло'), 'Дно (задний, передний), крыша (задний, передний), сзади: '+[0,5,1,6,2].map(i=>lab.sign[i]*([1,6].includes(i)?-1:1)>0?'вдув':'выдув').join(', '),
-   'Дней после чистки: '+climate.env.days,'Фильтры (дно, крыша, задняя, передняя), мкм: '+climate.mesh.join(', '),
+   'Дней после чистки: '+climate.env.days,'Фильтры (дно, крыша, задняя, передняя), мкм: '+climate.mesh.slice(0,4).join(', '),...(lab.sideMesh?['Фильтр изнутри Mesh: '+(climate.mesh[4]?climate.mesh[4]+' мкм':'снят')]:[]),
    'Обороты (дно сзади, крыша сзади, задний, GPU сзади, БП, дно спереди, крыша спереди, GPU центр, GPU спереди): '+lab.rpm.join(', '),
    'CPU / GPU: '+f.chips.map(fixed).join(' / ')+' °C','SSD / VRM / RAM / БП: '+f.parts.map(fixed).join(' / ')+' °C',
    'Приток / вытяжка: '+fixed(f.inlet)+' / '+fixed(f.outlet)+' м³/ч','Индекс пыли: '+fixed(f.dust),

@@ -1,6 +1,10 @@
-if(typeof importScripts==='function')importScripts('./side.js?v=0.6.2')
+if(typeof importScripts==='function')importScripts('./side.js?v=0.6.3')
 const sideGrid=typeof module==='undefined'?globalThis.z20SidePanel:require('./side.js')
 // Steady finite-volume pressure network. Lengths in mm, pressure Pa, velocity m/s.
+// Filter slots follow the UI. Pressure faces are rear, front, bottom, roof, fixed, removable.
+function faceFilters(mesh,sideMesh,open){
+ return [mesh[2],mesh[3],mesh[0],mesh[1],0,sideMesh&&!open?mesh[4]||0:0]
+}
 function field({env={},aging,quick,rpm,sign,open,sideMesh,load:[room,cpu,gpu]=[23,95,260],mesh=[],obstacles=[]}){
  const [X,Y,Z]=env.fine?[62,49,31]:[46,37,23]
  const mx=(X-1)/2,my=(Y-1)/2,mz=(Z-1)/2,scale=46/X,S=X*Y,N=S*Z,step=[1,X,S],h=[370/X,295/Y,186/Z]
@@ -8,13 +12,13 @@ function field({env={},aging,quick,rpm,sign,open,sideMesh,load:[room,cpu,gpu]=[2
  const p=new Float64Array(N+1),g=new Float64Array(N*6),target=new Int32Array(N*6).fill(N),b=new Float64Array(N),diag=new Float64Array(N)
  const centers=[[0,-170.5,19,25,57,2],[1,-106,105,22,57,1],[1,14,105,22,57,1],[1,-94,-130,19,57,0],[1,26,-130,19,57,0],[1,-121,-85,12,50,3],[1,-17,-85,12,45,3],[1,87,-85,12,50,3],[0,167,46,0,56,4]]
  // Face order: rear, front, bottom, roof, fixed wall, glass.
- const aperture=[mesh[2],mesh[3],mesh[0],mesh[1],0,0]
+ const aperture=faceFilters(mesh,sideMesh,open)
  const resistance=aperture.map(a=>a?((1+80/a)**2-1)*3:0)
  // Clearance losses are heuristic; the front and glass remain unobstructed.
  const wall=env.wall??200,gap=env.gap??20
  resistance[0]+=2*(30/wall)**2
  resistance[2]+=1.2*(15/gap)**2
- for(let d=0;d<4;d++)if(aperture[d])resistance[d]*=1+4*(aging?.filters[d]||0)
+ for(let d=0;d<6;d++)if(aperture[d])resistance[d]*=1+4*(aging?.filters[d]||0)
  const channels=[2,1,6,0,5,3,7,8,4]
  const cells=[]
  for(let k=0;k<Z;k++)for(let j=0;j<Y;j++)for(let i=0;i<X;i++){
@@ -237,11 +241,11 @@ function solve(input){
  const started=performance.now()
  const {env={},mesh=[],rpm,sign,load=[23,95,260]}=input
  const exposure=(env.days||0)*(env.hours??8)/1440
- const aging={filters:[0,0,0,0],inside:0}
+ const aging={filters:[0,0,0,0,0,0],inside:0}
  if(exposure){
   // Use clean intake by face to estimate deposited dust at fixed duty.
   const clean=field({...input,quick:true})
-  const apertures=[mesh[2],mesh[3],mesh[0],mesh[1]]
+  const apertures=faceFilters(mesh,input.sideMesh,input.open)
   aging.filters=apertures.map((size,d)=>size?1-Math.exp(-exposure*(env.pollution??1)*clean.incomingFlow[d]*180/(size+180)/20):0)
   aging.inside=1-Math.exp(-exposure*clean.dust/65)
  }

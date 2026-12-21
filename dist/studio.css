@@ -512,3 +512,5 @@ body[data-layout=table] #soundPanel{inset:calc(50dvh + 8px) 0 auto 50%;width:min
 #actions #glass{padding:7px 5px;border:1px solid #70849a80;border-radius:8px;font:inherit;font-size:12px;font-weight:700;color:#183852;background:#ffffffed;cursor:pointer;min-height:36px}
 body.wind #actions #glass,body.evening #actions #glass{background:#20354b;color:white;border-color:#7890a6}
 #outsideSmoke [data-source="5"]{grid-column:1/-1}
+#flow #filters label .row{color:#324e66;opacity:1;letter-spacing:normal}
+#flow #filters label:nth-of-type(5){grid-column:1/-1}

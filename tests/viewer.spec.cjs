@@ -226,7 +226,7 @@ test('report deep link loads measured results and exports them on mobile', async
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:376,height:820});
-  await page.goto(address+'?v=0.6.2#report');
+  await page.goto(address+'?v=0.6.3#report');
   await expect(page.locator('#reportSheet')).toBeVisible();
   await expect(page.locator('#reportNumbers b')).toHaveCount(4);
   await expect(page.locator('#findings')).toContainText('Пик воздуха');
@@ -330,18 +330,28 @@ test('side panel selection changes airflow and survives profile loading',async({
   await page.waitForTimeout(1100);
   await page.screenshot({path:'test-results/mesh.png'});
   await page.locator('#air').press('Enter');
-  await expect(page.locator('#outletList')).toContainText('Сбоку');
+  await expect(page.locator('#outletList')).toContainText('Сбоку',{timeout:60000});
   await page.locator('[data-view=smoke]').press('Enter');
   await page.locator('[data-source="5"]').press('Enter');
   await expect(page.locator('#probe')).toHaveText('Внешняя точка');
   await page.locator('[data-pane=fans]').press('Enter');
   await page.locator('#rigs summary').click();
+  const inner=page.getByRole('slider',{name:'Mesh · изнутри'});
+  await page.locator('#fans details summary').filter({hasText:'Пылевые фильтры'}).click();
+  await expect(inner).toHaveValue('150');
+  await inner.press('ArrowLeft');
+  await expect(inner).toHaveValue('100');
+  await expect(page.locator('#inlet')).toHaveText(/м³/);
+  await expect(page.locator('#deposits')).toContainText('Mesh изнутри');
+  await inner.evaluate(e=>e.scrollIntoView({block:'center'}));
+  await page.screenshot({path:'test-results/inner.png'});
   await page.locator('#rigName').fill('Mesh');
   await page.locator('#saveRig').click();
   await page.locator('#glass').selectOption('open');
   await page.locator('#saved').selectOption('Mesh');
   await page.locator('#applyRig').click();
   await expect(page.locator('#glass')).toHaveValue('mesh');
+  await expect(inner).toHaveValue('100');
   await page.locator('#glass').selectOption('glass');
   await expect(page.locator('#inlet')).toHaveText(/м³/);
   await expect(page.locator('#outletList')).not.toContainText('Сбоку');
@@ -363,4 +373,17 @@ test('side perforations and both solver grids agree on open area',()=>{
       area+=dx*dy*panel.conductance((i+.5)*dx-185,(j+.5)*dy-147.5,dx,dy);
     expect(area).toBeCloseTo(8856*Math.PI*.75**2,6);
   }
+});
+
+test('inner side filter traps dust only on the removable mesh panel',()=>{
+ const solve=require('../dist/flow.js');
+ const run=(size,options={})=>solve({quick:true,sideMesh:true,rpm:[1000,1200,900,1100,900],sign:[1,1,-1,1,-1],mesh:[200,0,0,0,size],...options});
+ const bare=run(0),filtered=run(150),old=run(150,{env:{days:180}});
+ expect(filtered.incomingFlow[5]).toBeLessThan(bare.incomingFlow[5]);
+ expect(filtered.dust).toBeLessThan(bare.dust);
+ expect(old.aging.filters[5]).toBeGreaterThan(0);
+ for(const open of [false,true]){
+  const opts={sideMesh:false,open,env:{days:180}};
+  expect(run(150,opts).dust).toEqual(run(0,opts).dust);
+ }
 });

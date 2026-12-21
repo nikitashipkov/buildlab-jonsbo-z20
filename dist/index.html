@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="./model.js?v=0.6.2"></script>
-  <link rel="stylesheet" crossorigin href="./fonts.css?v=0.6.2">
-<link rel="stylesheet" href="./studio.css?v=0.6.2"></head>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="./model.js?v=0.6.3"></script>
+  <link rel="stylesheet" crossorigin href="./fonts.css?v=0.6.3">
+<link rel="stylesheet" href="./studio.css?v=0.6.3"></head>
 <body>
 <header><svg viewBox="0 0 36 32" width="34" fill="currentColor" aria-hidden="true"><path d="M0 9 17 0l17 9-17 9zM0 13l17 9 17-9v7l-17 9L0 20z"/></svg><strong>Build<span>Lab</span></strong><div class="sep"></div><div class="tabs"><button class="active" id="build"><i data-lucide="box"></i>Сборка</button><button id="air"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/></svg><span>Потоки</span><small>Потоки</small></button><button id="openReport" aria-haspopup="dialog">Отчёт</button></div><button id="measure" title="Размеры"><i data-lucide="ruler"></i><b>Размеры</b></button><button id="help" title="Управление"><i data-lucide="mouse"></i><b>Управление</b></button><button id="full" title="На весь экран"><i data-lucide="maximize"></i></button><select id="layoutMode" aria-label="Раскладка экрана"><option value="auto">Авто</option><option value="book">Книга</option><option value="table">Сгиб поперёк</option><option value="normal">Обычная</option></select></header>
 <main><section><div class="title"><label>Micro-ATX &nbsp; / &nbsp; White</label><h1>JONSBO <span>Z20</span></h1></div>
@@ -53,7 +53,7 @@
  <h3>После прогрева</h3><div id="thermal"></div>
 
  <details id="tuner"><summary>Подбор охлаждения</summary>
-  <p>16 профилей при текущей нагрузке. СЖО на выдув от CPU, видеокарта от GPU. БП и верхняя сетка без изменений. После расчёта меняйте цель без ожидания.</p>
+  <p><span id="rigCount">16 профилей</span> при текущей нагрузке. СЖО на выдув от CPU, видеокарта от GPU. БП и верхняя сетка без изменений. После расчёта меняйте цель без ожидания.</p>
   <div class="toolbar"><select id="goal" aria-label="Цель подбора"><option>Баланс</option><option>Холодный</option><option>Тихий</option><option>Чистый</option></select><button id="searchRig">Подобрать</button></div>
   <progress id="rigMeter" max="1" value="0"></progress><p id="progressRig" role="status"></p><div id="picks"></div>
  </details>

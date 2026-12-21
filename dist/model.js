@@ -5330,7 +5330,7 @@ function punches(ctx){
  ctx.fillStyle="#fff"
 }
 // The fine dust screen is a perforated alpha mask, separate from the stamped shell.
-import './side.js?v=0.6.2'
+import './side.js?v=0.6.3'
 const sideGrid=globalThis.z20SidePanel
 function sideCover(z){
  const {width,height,pitch}=sideGrid
@@ -5425,8 +5425,16 @@ function caseHandle(){
  }
  $(0,174,0,194,3,32,Md,1.2)
 }
+let innerScreen
 function meshCover(){
- for(const part of sideCover(95)){
+ const [rim,metal]=sideCover(95)
+ // Local -Z points into the case. Carry the filter with the removable panel.
+ innerScreen=yd(new Ba(sideGrid.width,sideGrid.height),dd(0x263645,{
+  side:2,transparent:true,depthWrite:false,roughness:.93
+ }),0,0,-1.5,metal)
+ innerScreen.raycast=()=>{}
+ innerScreen.visible=false
+ for(const part of [rim,metal]){
   part.userData.meshCover=true
   part.visible=false
  }
@@ -6060,6 +6068,7 @@ id('#glass').onchange=()=>{
  lab.open=panel==='open';lab.sideMesh=panel==='mesh'
  sd.shadowMap.needsUpdate=true
  Ld.glass.forEach(o=>o.visible=panelVisible(o))
+ climateControls()
  Lf();if(lab.wind)calculate()
 }
 let downPoint
@@ -6093,7 +6102,7 @@ function mode(wind){
 }
 id('#air').onclick=()=>mode(true);id('#build').onclick=()=>mode(false)
 
-const climate={env:{},mesh:[200,0,0,0],load:[23,95,260]}
+const climate={env:{},mesh:[200,0,0,0,150],load:[23,95,260]}
 let reference=null
 const scopeLab={mode:'flow',x:19,y:18,z:14,points:[],cloud:[]}
 function setupScope(){
@@ -6305,10 +6314,17 @@ function renderScope(ctx,w,h){
 }
 setupScope()
 
+function syncSideFilter(){
+ const size=climate.mesh[4]||0
+ innerScreen.visible=lab.sideMesh&&size>0
+ innerScreen.material.opacity=80/(size+80)
+ id('#rigCount').textContent=lab.sideMesh?'32 профиля':'16 профилей'
+}
 function climateControls(){
+ syncSideFilter()
  const panel=id('#filters')
  panel.innerHTML='<div class="row"><b>Пылевые фильтры</b><button id="clearMesh">Снять все</button></div>'
- id('#clearMesh').onclick=()=>{climate.mesh.fill(0);climateControls();calculate()}
+ id('#clearMesh').onclick=()=>{climate.mesh.fill(0);climateControls();Lf();calculate()}
  const loads=id('#loads')
  loads.querySelectorAll('label').forEach(el=>el.remove())
  function range(parent,name,values,i,min,max,step,unit){
@@ -6318,10 +6334,11 @@ function climateControls(){
   Object.assign(input,{min,max,step,value:values[i]})
   input.setAttribute('aria-label',name)
   function show(){el.querySelector('output').value=values[i]?values[i]+unit:'Без сетки'}
-  input.oninput=()=>{values[i]=+input.value;show();calculate()}
+  input.oninput=()=>{values[i]=+input.value;show();if(values===climate.mesh&&i===4){syncSideFilter();Lf()}calculate()}
   show();parent.append(el)
  }
  ;['Дно','Крыша','Задняя стенка','Передняя стенка'].forEach((n,i)=>range(panel,n,climate.mesh,i,0,600,50,' мкм'))
+ if(lab.sideMesh)range(panel,'Mesh · изнутри',climate.mesh,4,0,600,50,' мкм')
  ;['В комнате','Процессор','Видеокарта'].forEach((n,i)=>range(loads,n,climate.load,i,i?10:15,[35,200,450][i],i?5:1,i?' Вт':' °C'))
 }
 function thermal(){
@@ -6345,7 +6362,7 @@ function thermal(){
 }
 climateControls()
 
-import {createBench} from './bench.js?v=0.6.2'
+import {createBench} from './bench.js?v=0.6.3'
 function controls(){
  for(const [f,i] of [2,1,6,0,5].entries()){
   Ld.fans[f].rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
@@ -6365,7 +6382,7 @@ const benchUI=createBench({lab,climate,calculate,refresh:controls,
 }})
 controls()
 id('#defaults').onclick=()=>{
- lab.showExterior=true;scopeLab.mode="flow";Object.assign(scopeLab,{x:19,y:18,z:14,nx:46,ny:37,nz:23});id("#depth").max=22;id("#depth").value=8;climate.mesh=[200,0,0,0];climate.load=[23,95,260];reference=null;climateControls()
+ lab.showExterior=true;scopeLab.mode="flow";Object.assign(scopeLab,{x:19,y:18,z:14,nx:46,ny:37,nz:23});id("#depth").max=22;id("#depth").value=8;climate.mesh=[200,0,0,0,150];climate.load=[23,95,260];reference=null;climateControls()
  lab.rpm=[1000,1200,900,1100,900,1000,1200,1100,1100];lab.sign=[1,1,-1,1,-1,1,1,1,1];benchUI.reset();controls()
  id('#glass').value='glass';id('#glass').onchange()
 }
@@ -6379,7 +6396,7 @@ function calculate(background=false){
  paintFlow()
  lab.timer=setTimeout(()=>{
   if(!lab.wind)return
-  let worker=lab.worker=new Worker('./flow.js?v=0.6.2')
+  let worker=lab.worker=new Worker('./flow.js?v=0.6.3')
   worker.onerror=()=>{lab.pending=false;id('#reportMeta').textContent=id('#status').textContent='Не удалось рассчитать поток. Обновите страницу.'}
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return
