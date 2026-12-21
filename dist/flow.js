@@ -75,7 +75,7 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
   }
   if(err<1e-7)break
  }
- const ports=[]
+ const ports=[],entries=[]
  const incomingFlow=Array(6).fill(0)
  let frontSupply=0,psu=0,dust=0,roof=0,bottom=0,faces=new Float32Array(6*N),inlet=0,outlet=0,vel=new Float32Array(N*3),peak=0,seeds=[]
  for(let a of cells){
@@ -89,6 +89,7 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
     if(d===3&&(a%X-mx)*h[0]<90)roof+=Math.abs(flow)
     if(d===2)bottom-=Math.min(0,flow)
     if(flow<0){
+     if(!quick)entries.push([a,d,-flow,(a%X-mx)*h[0],(Math.floor(a/X)%Y-my)*h[1],(Math.floor(a/S)-mz)*h[2],-u])
      incomingFlow[d]-=flow;inlet-=flow
      dust-=flow*(aperture[d]?aperture[d]/(aperture[d]+180):1)
     }else if(flow>0){outlet+=flow;if(!quick)ports.push([a,d,flow,(a%X-mx)*h[0],(Math.floor(a/X)%Y-my)*h[1],(Math.floor(a/S)-mz)*h[2],u])}}
@@ -150,12 +151,49 @@ function field({env={},aging,quick,rpm,sign,open,load:[room,cpu,gpu]=[23,95,260]
  }
  const parts=[sample(-55,-20,-35)+11,sample(-106,56,-22)+14,sample(12,40,-20)+6,sample(125,80,0)+5]
  const outside=exterior(ports,temperature,room-recycled,wall,gap)
+ outside.intakes=intakeStreams(entries,wall,gap)
  return {...common,outside,grid:[X,Y,Z],parts,temperature,pressure:p,mean:mean/cells.length,slow:slow/cells.length,residual,
 faces,vel,solid,seeds,peak,inlet,outlet,err}
 }
 
 // Discharge-weighted plume approximation outside the enclosure.
 // Surfaces exchange heat with room air as well as the incident stream.
+// Each incoming stream ends at a real inward-facing boundary cell.
+function intakeStreams(ports,wall,gap){
+ const groups=new Map()
+ for(const [a,d,q,x,y,z,speed] of ports){
+  const key=[d,Math.floor((d<2?y:x)/30),Math.floor((d===5?y:z)/38)].join(':')
+  if(!groups.has(key))groups.set(key,{q:0,peak:0})
+  const g=groups.get(key)
+  g.q+=q
+  if(q>g.peak)Object.assign(g,{a,d,peak:q,pos:[x,y,z],speed})
+ }
+ return Array.from(groups.values(),({a,d,q,pos,speed})=>{
+  const axis=d>>1,dir=d%2?1:-1
+  const path=[]
+  for(let i=0;i<=16;i++){
+   const t=1-i/16,p=pos.slice()
+   p[axis]=dir*[185,147.5,93][axis]
+   if(d===2){
+    // Feed the shallow floor gap from the closest side, then turn upwards.
+    const side=pos[0]<0?-1:1,edge=side*(185+(side<0?Math.min(90,wall*.86):90))
+    p[0]+=(edge-pos[0])*t*t
+    p[1]-=gap*.64*(1-(1-t)**5)
+    p[2]+=pos[2]*.18*t
+   }else{
+    p[axis]+=dir*t*(d===0?Math.min(160,wall*.94):160)
+    if(d===0)p[1]+=t*t*65
+    if(d===1)p[1]+=t*t*pos[1]*.32
+    if(d===3)p[0]+=t*t*pos[0]*.2
+   }
+   p[0]=Math.max(-185-wall,p[0])
+   p[1]=Math.max(-147.5-gap,p[1])
+   path.push(p)
+  }
+  return {a,d,q,path,pos,intake:true,speed:Math.max(.24,Math.min(1.4,speed*.9))}
+ })
+}
+
 function exterior(ports,temperature,ambient,wall,gap){
  const discharge=Array(6).fill(0),jets=[],zones=new Map(),loads=[0,0],weights=[0,0]
  for(const [a,d,q,x,y,z,speed] of ports){

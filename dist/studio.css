@@ -485,3 +485,9 @@ body[data-layout=table] #soundPanel{inset:calc(50dvh + 8px) 0 auto 50%;width:min
 #outlets #exterior:after{content:"Выкл";color:#586875}
 #outlets #exterior[aria-pressed=true]:after{content:"Вкл";color:#137266}
 #outletList{display:flex;flex-wrap:wrap;gap:4px 12px;color:#41596b;font-size:12px;font-variant-numeric:tabular-nums}
+#flow #outsideSmoke:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}
+#flow #outsideSmoke button{background:#e2f5fc;color:#075670;border:1px solid #bde2ed;border-radius:9px;min-height:40px;font:inherit;font-size:12px;font-weight:700;padding:4px;cursor:pointer}
+#flow #outsideSmoke button:active{background:#ace7fa}
+#outletList .airLine{display:flex;flex-wrap:wrap;gap:3px 10px;width:100%}
+.airLine b{color:#056789}
+.airLine+.airLine b{color:#ab4620}

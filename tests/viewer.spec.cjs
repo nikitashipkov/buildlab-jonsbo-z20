@@ -77,6 +77,9 @@ test('calculates intake and exhaust in the airflow view', async ({ page }) => {
   await expect(page.locator('#outletList')).toContainText('Сверху');
   await page.locator('#exterior').press('Enter');
   await expect(page.locator('#outletList')).toBeHidden();
+  await page.locator('[data-view=smoke]').press('Enter');
+  await page.locator('[data-source="2"]').press('Enter');
+  await expect(page.locator('#probe')).toHaveText('Внешняя точка');
 });
 
 test('PSU drives airflow independently and responds to the front mesh', () => {
@@ -203,6 +206,8 @@ test('refinement and external discharge respect the selected boundaries', () => 
   const f = solve({...input, env:{fine:true,wall:45,gap:12}});
   expect(f.grid).toEqual([62,49,31]);
   expect(f.temperature.length).toBe(62*49*31);
+  expect(f.outside.intakes.reduce((s,j)=>s+j.q,0)).toBeCloseTo(f.inlet,5);
+  expect(f.outside.intakes.every(j=>!f.solid[j.a]&&f.faces[6*j.a+j.d]*(j.d%2?1:-1)<0&&j.path.every(([x,y])=>x>=-230&&y>=-159.5))).toBe(true);
   expect(f.outside.jets.length).toBeGreaterThan(0);
   expect(f.outside.discharge.reduce((sum,q)=>sum+q,0)).toBeCloseTo(f.outlet,5);
   expect(f.outside.jets.every(j=>Number.isFinite(j.speed)&&j.speed>0)).toBe(true);
@@ -212,6 +217,7 @@ test('refinement and external discharge respect the selected boundaries', () => 
   expect(Math.abs(f.inlet-f.outlet)).toBeLessThan(.02);
   expect(f.outside.jets.every(j=>j.path.every(([x,y])=>x>=-230&&y>=-159.5))).toBe(true);
   const off = solve({...input,rpm:Array(9).fill(0)});
+  expect(off.outside.intakes).toHaveLength(0);
   expect(off.outside.jets).toHaveLength(0);
   expect(off.outside.wall).toBe(25);
 });
@@ -220,7 +226,7 @@ test('report deep link loads measured results and exports them on mobile', async
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:376,height:820});
-  await page.goto(address+'?v=0.5.1#report');
+  await page.goto(address+'?v=0.5.2#report');
   await expect(page.locator('#reportSheet')).toBeVisible();
   await expect(page.locator('#reportNumbers b')).toHaveCount(4);
   await expect(page.locator('#findings')).toContainText('Пик воздуха');

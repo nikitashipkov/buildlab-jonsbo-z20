@@ -6071,15 +6071,22 @@ const scopeLab={mode:'flow',x:19,y:18,z:14,points:[],cloud:[]}
 function setupScope(){
  const s=scopeLab
  for(const button of document.querySelectorAll('#layers button'))button.onclick=()=>{
-  s.mode=button.dataset.view;s.cloud=[];updateScope();Lf()
+  s.mode=button.dataset.view;if(s.mode==='smoke')lab.showExterior=true;s.cloud=[];updateScope();Lf()
  }
  id('#depth').oninput=e=>{s.z=+id("#depth").max-Number(e.target.value);s.cloud=[];updateScope();paintFlow()}
- id('#puff').onclick=emitSmoke
+ id('#puff').onclick=()=>s.source?smokeSource(s.source):emitSmoke()
+ for(const b of document.querySelectorAll('[data-source]'))b.onclick=()=>{
+  const f=lab.field,d=Number(b.dataset.source)
+  if(!f)return
+  const jet=[...f.outside.intakes,...f.outside.jets].filter(j=>j.d===d).sort((a,b)=>b.q-a.q)[0]
+  smokeSource(jet?jet.path[jet.intake?3:6].slice():[[-185-Math.min(60,climate.env.wall*.5),0,0],[235,0,0],[0,-147.5-climate.env.gap/2,0],[0,205,0]][d])
+ }
  let start
  cd.addEventListener('pointerdown',e=>start=[e.clientX,e.clientY])
  cd.addEventListener('pointerup',e=>{
   if(!lab.wind||!lab.field||['flow','volume'].includes(s.mode)||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return
   const rect=lab.overlay.getBoundingClientRect()
+  if(s.mode==="smoke"&&lab.outside&&pickOutside(s,e.clientX-rect.left,e.clientY-rect.top,rect.width,rect.height))return
   let best=24
   for(const [x,y,u,v] of s.points){
    const distance=Math.hypot(e.clientX-rect.left-u,e.clientY-rect.top-v)
@@ -6092,6 +6099,81 @@ function setupScope(){
  })
  updateScope()
 }
+function smokeSource(point){
+ const s=scopeLab,f=lab.field
+ if(!f)return
+ if(lab.paused)id('#run').click()
+ s.source=point;s.cloud=[]
+ const routes=[]
+ for(const jet of [...f.outside.intakes,...f.outside.jets]){
+  let best=Infinity,index=0
+  for(let i=0;i<16;i++){
+   const a=jet.path[i],distance=Math.hypot(a[0]-point[0],a[1]-point[1],a[2]-point[2])
+   if(distance<best){best=distance;index=i}
+  }
+  if(best<70)routes.push({jet,index,weight:Math.sqrt(jet.q)/(1+(best/18)**4)})
+ }
+ const sum=routes.reduce((n,r)=>n+r.weight,0)
+ const wall=-185-climate.env.wall,desk=-147.5-climate.env.gap
+ for(let i=0;i<280;i++){
+  const origin=point.map(n=>n+(Math.random()-.5)*16)
+  origin[0]=Math.max(wall,origin[0]);origin[1]=Math.max(desk,origin[1])
+  let pick=Math.random()*(sum+.012)
+  const route=routes.find(r=>(pick-=r.weight)<=0)
+  s.cloud.push({outside:true,route,origin,delay:Math.random()*.55,elapsed:0,age:8+Math.random()*3,
+   path:[],speed:0,spread:(Math.random()-.5)*15})
+ }
+ id('#pickHint').textContent=routes.length?'Дым снаружи · нажмите ещё раз для переноса':'Вдали от струй дым рассеивается'
+ id('#probe').textContent='Внешняя точка'
+ id('#profile').hidden=id('#profileLabel').hidden=true
+ paintFlow()
+}
+function transportSmoke(p,dt){
+ p.delay-=dt
+ if(p.delay>0)return
+ p.elapsed+=dt;p.age-=dt
+ let pos
+ if(!p.route){
+  pos=p.origin.slice();pos[1]+=p.elapsed*6;pos[2]+=p.spread*p.elapsed
+  if(p.elapsed>3)p.age=0
+ }else{
+  const {jet,index}=p.route,t=index+jet.speed*p.elapsed*16
+  if(t>=16){
+   if(!jet.intake){p.age=0;return}
+   ;[p.x,p.y,p.z]=jet.pos
+   p.outside=false;p.age=6+Math.random()*3
+   return
+  }
+  const i=Math.floor(t),a=jet.path[i],b=jet.path[i+1]
+  const blend=Math.min(1,p.elapsed*2.7+(t-index)/(16-index))
+  pos=a.map((n,k)=>p.origin[k]*(1-blend)+(n+(b[k]-n)*(t-i))*blend)
+ }
+ p.path.push(new K(...pos));if(p.path.length>3)p.path.shift()
+}
+function pickOutside(s,x,y,w,h){
+ const v=new K(),f=lab.field
+ let distance=Infinity,nearest
+ for(const jet of [...f.outside.intakes,...f.outside.jets]){
+  for(const p of jet.path){
+   v.set(...p).project(od)
+   const d=Math.hypot(x-(1+v.x)*w/2,y-(1-v.y)*h/2)
+   if(d<distance){nearest=p;distance=d}
+  }
+ }
+ const ray=z=>new K(2*x/w-1,1-2*y/h,z).unproject(od)
+ const base=ray(-1),dir=ray(1).sub(base).normalize()
+ const z=(s.z-(s.nz-1)/2)*186/s.nz
+ const point=Math.abs(dir.z)>.1?base.clone().addScaledVector(dir,(z-base.z)/dir.z):null
+ if(distance<13&&nearest&&(!point||Math.abs(point.x)>181||Math.abs(point.y)>143||Math.abs(nearest[2])>=93)){
+  smokeSource(nearest.slice());return true
+ }
+ if(!point||Math.abs(point.x)<=185&&Math.abs(point.y)<=147.5)return false
+ if(point.y< -147.5-climate.env.gap||point.x< -185-climate.env.wall){
+  id('#pickHint').textContent='Выберите место над столом и перед стеной';return true
+ }
+ smokeSource(point.toArray());return true
+}
+
 function emitSmoke(){
  const [nx,ny,nz]=lab.field?.grid||[46,37,23],stride=nx*ny
 
@@ -6117,9 +6199,12 @@ function updateScope(){
  }
  for(const b of document.querySelectorAll('#layers button'))b.setAttribute('aria-pressed',String(b.dataset.view===s.mode))
  id('#plane').hidden=['flow','volume'].includes(s.mode)
+ s.source=null
+ id('#outsideSmoke').hidden=!smoke||!lab.outside
+ id('#profile').hidden=id('#profileLabel').hidden=false
  id('#puff').hidden=!smoke
  id('#depthValue').value=Math.round((nz-.5-s.z)*186/nz)+' мм'
- id('#pickHint').textContent=smoke?'Нажмите на срез для выпуска дыма':'Нажмите на срез для измерения'
+ id('#pickHint').textContent=smoke?'Нажмите внутри или снаружи корпуса либо выберите сторону':'Нажмите на срез для измерения'
  const legend=id('#legend')
  legend.firstChild.nodeValue=heat?'Воздух, °C':press?'Давление, Па':'Скорость, м/с'
  s.colors=heat?['#2165de','#30e7d0','#ffd166','#fb493d']:press?['#467cff','#d8e6e9','#ff6b45']:['#238aff','#39ffe5','#ffca50']
@@ -6180,7 +6265,7 @@ function renderScope(ctx,w,h){
  for(const [i,j,color] of s.tiles){
   const n=i+j*(nx+1),u=(coords[n][0]+coords[n+nx+2][0])/2,v=(coords[n][1]+coords[n+nx+2][1])/2
   s.points.push([i,j,u,v])
-  if(i===s.x&&j===s.y)marker=[u,v]
+  if(!s.source&&i===s.x&&j===s.y)marker=[u,v]
   ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...coords[n]);ctx.lineTo(...coords[n+1]);ctx.lineTo(...coords[n+nx+2]);ctx.lineTo(...coords[n+nx+1]);ctx.closePath();ctx.fill()
  }
  if(marker){
@@ -6231,7 +6316,7 @@ function thermal(){
 }
 climateControls()
 
-import {createBench} from './bench.js?v=0.5.1'
+import {createBench} from './bench.js?v=0.5.2'
 function controls(){
  for(const [f,i] of [2,1,6,0,5].entries()){
   Ld.fans[f].rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
@@ -6265,7 +6350,7 @@ function calculate(background=false){
  paintFlow()
  lab.timer=setTimeout(()=>{
   if(!lab.wind)return
-  let worker=lab.worker=new Worker('./flow.js?v=0.5.1')
+  let worker=lab.worker=new Worker('./flow.js?v=0.5.2')
   worker.onerror=()=>{lab.pending=false;id('#reportMeta').textContent=id('#status').textContent='Не удалось рассчитать поток. Обновите страницу.'}
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return
@@ -6322,16 +6407,21 @@ function updateOutlets(){
  const f=lab.field
  if(!f||!lab.outside)return
  const names=['Сзади','Спереди','Снизу','Сверху','','Сбоку']
- const totals=f.outside.discharge.map((flow,d)=>({flow,d})).filter(v=>v.flow>=.05).sort((a,b)=>b.flow-a.flow)
+ for(const [values,label] of [[f.incomingFlow,'Вдув'],[f.outside.discharge,'Выдув']]){
+ const line=document.createElement('div')
+ line.className='airLine'
+ const title=document.createElement('b');title.textContent=label;line.append(title);box.append(line)
+ const totals=values.map((flow,d)=>({flow,d})).filter(v=>v.flow>=.05).sort((a,b)=>b.flow-a.flow)
  for(const {flow,d} of totals){
   const row=document.createElement('span')
   row.textContent=names[d]+' '+flow.toFixed(1)
-  box.append(row)
+  line.append(row)
  }
- if(!totals.length)box.textContent='Нет заметного выдува'
+ if(!totals.length)line.append('—')
+ }
 }
 function drawExterior(ctx,w,h){
- const {jets,wall,desk,discharge}=lab.field.outside,env=climate.env
+ const {jets,intakes,wall,desk,discharge}=lab.field.outside,env=climate.env
  const v=new K(),project=p=>{v.set(...p).project(od);return [(1+v.x)*w/2,(1-v.y)*h/2]}
  const x=-185-env.wall,y=-147.5-env.gap
  ctx.save();ctx.lineJoin='round';ctx.lineCap='round'
@@ -6340,10 +6430,10 @@ function drawExterior(ctx,w,h){
   ctx.beginPath();ctx.moveTo(...project(a));ctx.lineTo(...project(b));ctx.stroke()
  }
  const arrows=[]
- for(const jet of jets){
-  if(discharge[jet.d]<.05)continue
+ for(const jet of [...jets,...intakes]){
+  if((jet.intake?lab.field.incomingFlow:discharge)[jet.d]<.05)continue
   const points=jet.path.map(project)
-  const color=jet.delta>20?'#ff8259':jet.delta>7?'#ffc672':'#70dbff'
+  const color=jet.intake?'#42dfff':jet.delta>20?'#ff8259':jet.delta>7?'#ffc672':'#ffaf69'
   const strength=Math.min(1,Math.sqrt(jet.q))
   ctx.strokeStyle=color;ctx.globalAlpha=.06+.33*strength
   ctx.lineWidth=.65+1.35*strength;ctx.beginPath()
@@ -6353,8 +6443,9 @@ function drawExterior(ctx,w,h){
   const a=points[i],b=points[i+1]
   ctx.globalAlpha=.35+.6*strength;ctx.fillStyle=color;ctx.beginPath()
   ctx.arc(a[0]+(b[0]-a[0])*(t-i),a[1]+(b[1]-a[1])*(t-i),.8+strength,0,Math.PI*2);ctx.fill()
-  const end=points[16],before=points[13]
-  if(discharge[jet.d]>=.05&&Math.hypot(end[0]-before[0],end[1]-before[1])>3)arrows.push({end,before,color,q:jet.q})
+  const tip=jet.intake?(jet.d===2?5:12):16
+  const end=points[tip],before=points[tip-3]
+  if(Math.hypot(end[0]-before[0],end[1]-before[1])>3)arrows.push({end,before,color,q:jet.q})
  }
  // Prioritize the strongest streams and keep arrowheads legible on a phone.
  const drawn=[]
@@ -6406,7 +6497,7 @@ function setupStudio(){
  screen.orientation?.addEventListener('change',reflow)
  reflow()
  id('#exterior').onclick=()=>{
-  lab.showExterior=!lab.showExterior;updateOutlets()
+  lab.showExterior=!lab.showExterior;updateScope()
   lab.particles.forEach(p=>{if(p.jet){p.jet=null;p.age=0}});scopeLab.cloud=[]
   Lf()
  }
@@ -6563,6 +6654,7 @@ function advance(dt){
  let f=lab.field
  if(!f||(!f.seeds.length&&scopeLab.mode!=="smoke"))return
  for(let p of scopeLab.mode==="smoke"?scopeLab.cloud:lab.particles){
+  if(p.outside){if(p.age>0)transportSmoke(p,dt);continue}
   if(p.age<=0){
    p.jet=null
    if(scopeLab.mode==="smoke")continue
@@ -6596,6 +6688,11 @@ function paintFlow(){
  ctx.fillStyle=scopeLab.mode==='volume'?'rgba(4,12,24,.72)':'rgba(4,12,24,.34)';ctx.fillRect(0,0,w,h)
  benchUI.place()
  if(lab.outside)drawExterior(ctx,w,h)
+ if(scopeLab.source&&scopeLab.mode==='smoke'){
+  const pos=new K(...scopeLab.source).project(od)
+  ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath()
+  ctx.arc((1+pos.x)*w/2,(1-pos.y)*h/2,8,0,Math.PI*2);ctx.stroke();ctx.restore()
+ }
  if(scopeLab.mode==='flow'&&lab.field.aging.inside>0){
   const speck=new K(),amount=lab.field.aging.inside
   ctx.save();ctx.fillStyle='#ffe1a3';ctx.globalAlpha=.72;ctx.shadowColor='#ffad50';ctx.shadowBlur=3
