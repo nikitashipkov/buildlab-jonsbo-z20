@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="./model.js?v=0.6.0"></script>
-  <link rel="stylesheet" crossorigin href="./fonts.css?v=0.6.0">
-<link rel="stylesheet" href="./studio.css?v=0.6.0"></head>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BuildLab — JONSBO Z20</title>  <script type="module" crossorigin src="./model.js?v=0.6.1"></script>
+  <link rel="stylesheet" crossorigin href="./fonts.css?v=0.6.1">
+<link rel="stylesheet" href="./studio.css?v=0.6.1"></head>
 <body>
 <header><svg viewBox="0 0 36 32" width="34" fill="currentColor" aria-hidden="true"><path d="M0 9 17 0l17 9-17 9zM0 13l17 9 17-9v7l-17 9L0 20z"/></svg><strong>Build<span>Lab</span></strong><div class="sep"></div><div class="tabs"><button class="active" id="build"><i data-lucide="box"></i>Сборка</button><button id="air"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/></svg><span>Потоки</span><small>Потоки</small></button><button id="openReport" aria-haspopup="dialog">Отчёт</button></div><button id="measure" title="Размеры"><i data-lucide="ruler"></i><b>Размеры</b></button><button id="help" title="Управление"><i data-lucide="mouse"></i><b>Управление</b></button><button id="full" title="На весь экран"><i data-lucide="maximize"></i></button><select id="layoutMode" aria-label="Раскладка экрана"><option value="auto">Авто</option><option value="book">Книга</option><option value="table">Сгиб поперёк</option><option value="normal">Обычная</option></select></header>
 <main><section><div class="title"><label>Micro-ATX &nbsp; / &nbsp; White</label><h1>JONSBO <span>Z20</span></h1></div>
 <div id="scene"></div>
-<div id="actions"><button id="mountView" hidden aria-pressed="false">Крепление</button><button id="loomView" hidden aria-pressed="false">Кабели</button><button id="shieldView" hidden aria-pressed="false">Разъёмы</button><button id="flipGPU" hidden aria-pressed="false">Задняя пластина</button><button id="returnBuild" hidden>К сборке</button><button id="explode"><i data-lucide="layers"></i>Разобрать</button><button id="glass">Снять стекло</button></div>
+<div id="actions"><button id="mountView" hidden aria-pressed="false">Крепление</button><button id="loomView" hidden aria-pressed="false">Кабели</button><button id="shieldView" hidden aria-pressed="false">Разъёмы</button><button id="flipGPU" hidden aria-pressed="false">Задняя пластина</button><button id="returnBuild" hidden>К сборке</button><button id="explode"><i data-lucide="layers"></i>Разобрать</button><select id="glass" aria-label="Боковая панель"><option value="glass">Стекло</option><option value="mesh">Mesh</option><option value="open">Без панели</option></select></div>
 <div id="studioTools"><button id="moreTools" aria-expanded="false" aria-label="Инструменты сцены">•••</button>
 <button id="macroView" aria-pressed="false" title="Макросъёмка · выберите точку">×3</button><button id="diagram" title="Взрыв-схема" aria-label="Взрыв-схема">↗</button><button id="night" aria-pressed="false" title="Вечерний свет" aria-label="Вечерний свет">◐</button>
 <button id="shellView" aria-pressed="false" title="Прозрачный корпус" aria-label="Прозрачный корпус"><i data-lucide="box"></i></button>
@@ -44,7 +44,7 @@
   <p id="pickHint"></p><div id="probe"></div>
   <canvas id="profile" width="600" height="90"></canvas>
   <div id="profileLabel"></div>
-  <div id="outsideSmoke" hidden><button data-source="2">Под дном</button><button data-source="1">Спереди</button><button data-source="0">Сзади</button><button data-source="3">Сверху</button></div>
+  <div id="outsideSmoke" hidden><button data-source="2">Под дном</button><button data-source="1">Спереди</button><button data-source="0">Сзади</button><button data-source="3">Сверху</button><button data-source="5" hidden>Сбоку</button></div>
   <button id="puff" hidden>Выпустить дым</button>
  </div>
  <div id="outlets"><button id="exterior" aria-pressed="true">Внешние потоки · м³/ч</button><div id="outletList"></div></div><div id="balance"></div>

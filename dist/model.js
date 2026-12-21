@@ -4555,7 +4555,7 @@ function finishSurfaces(){
    }
    return
   }
-  if(m.transparent&&key==='glass'){
+  if(m.transparent&&key==='glass'&&!item.userData.meshCover){
    m.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
      // Reflected direction in studio space, so highlights move across the surface as the user orbits.
@@ -5408,6 +5408,17 @@ function caseHandle(){
  }
  $(0,174,0,194,3,32,Md,1.2)
 }
+function meshCover(){
+ const rim=Vd(0,0,94.9,370,295,'z',c=>{punches(c);punch(c,185,147.5,329,253,3)})
+ const screen=screenPanel(0,0,95,331,255,'side',3.1,0xeeeeef)
+ for(const part of [rim,screen]){
+  part.userData.meshCover=true
+  part.visible=false
+ }
+}
+function panelVisible(obj){
+ return !lab.open&&(obj.userData.panelScrew||!!obj.userData.meshCover===lab.sideMesh)
+}
 function glassPrint(){
  polishedEdges()
  const ink=Sd(1840,1460,(c,w,h)=>{
@@ -5547,7 +5558,7 @@ halfFace.closePath()
 const faceGeometry=new La(halfFace,{depth:.45,bevelThickness:.125,bevelSize:.115,bevelSegments:3,curveSegments:26})
 function panelFastener(x,y,z,side){
  const mount=new an()
- ad.add(mount);mount.position.set(x,y,z);mount.rotation.y=side<0?ld:0
+ mount.userData.panelScrew=true;ad.add(mount);mount.position.set(x,y,z);mount.rotation.y=side<0?ld:0
  mount.rotateZ(.17*Math.sin(x+y))
  bd(0,0,.22,5.25,.48,brightAlloy,mount)
  yd(gripGeometry,pearl,0,0,.57,mount)
@@ -5583,7 +5594,7 @@ function powerInlet(){
  for(const side of [-1,1])Kd(132,-61+side*17.2,-187.15,2.38)
 }
 rearPlate();
-for(let e of[-1,1]){$(0,e*143,87,369,8,7,Md,.6),$(e*181,0,87,7,281,7,Md,.7),$(e*181,0,-87,7,294,10,Md,2),$(0,143,e*88,366,8,9,Md);for(let t of[-71,71]){let n=bd(e*156,-152.8,t,12,9.4,Md);n.rotation.x=0}}for(let[e,t]of[[-69,5.5],[-107,2.7]])Bd(185.5,e,-76,t,1,pd),Bd(186.5,e,-76,t-.8,1,e===-69?Md:Q);for(let[e,t,n]of[[-91,5,13],[-121,3.4,8]])$(185.6,e,-76,1,n,t,Q,.4),$(186.2,e,-76,1,n-2,1,Pd);caseHandle();for(let e of[-33.5,71.5])$(-34,-144.5,e,250,3,9,Md,1);frameHardware();zd(`frame`),$(0,0,94,367,292,2,dd(0x323838,{transparent:true,opacity:.065,depthWrite:false,roughness:.055,metalness:.3})),glassRim(),glassPrint(),zd(`glass`),$(-56,-4,-74,244,244,2,Q);function Jd(x,y,X,Y,z,m=hd){
+for(let e of[-1,1]){$(0,e*143,87,369,8,7,Md,.6),$(e*181,0,87,7,281,7,Md,.7),$(e*181,0,-87,7,294,10,Md,2),$(0,143,e*88,366,8,9,Md);for(let t of[-71,71]){let n=bd(e*156,-152.8,t,12,9.4,Md);n.rotation.x=0}}for(let[e,t]of[[-69,5.5],[-107,2.7]])Bd(185.5,e,-76,t,1,pd),Bd(186.5,e,-76,t-.8,1,e===-69?Md:Q);for(let[e,t,n]of[[-91,5,13],[-121,3.4,8]])$(185.6,e,-76,1,n,t,Q,.4),$(186.2,e,-76,1,n-2,1,Pd);caseHandle();for(let e of[-33.5,71.5])$(-34,-144.5,e,250,3,9,Md,1);frameHardware();zd(`frame`),$(0,0,94,367,292,2,dd(0x323838,{transparent:true,opacity:.065,depthWrite:false,roughness:.055,metalness:.3})),glassRim(),glassPrint(),meshCover(),zd(`glass`),$(-56,-4,-74,244,244,2,Q);function Jd(x,y,X,Y,z,m=hd){
  if(z>-72) $((x+X)/2,(y+Y)/2,(z-73)/2,X-x,y-Y,z+73,m,.6)
 }
 for(let j=0;j<12;j++) for(let i=0;i<3;i++) $(43+i*3,87-j*5,-71,2,3,2,i===1?md:pd)
@@ -5669,13 +5680,13 @@ for(const y of [slotTop,slotTop-slotPitch]){
  $(-180.15,y,-52,4.4,2.4,3.8,fd,.22)
 }
 zd("gpuBracket")
-wireHarness();zd(`cables`),ad.add(new Do(0xfffdfa,0xb7bdca,.51));function Ef(e,t,n,r,i){let a=new Wo(r,i);a.position.set(e,t,n),ad.add(a)}studioLight();var Df=[[-46,36,9],[10,74,22],[-20,-107,62],[-78,-92,42],[68,-92,44]].map(e=>{let t=new Vo(0xffffff,590,160,1.65);return t.position.set(...e),ad.add(t),t}),Of=`#00baff`,kf=!0;function Af(){let e=new Y(Of);gd.color.copy(kf?e:new Y(`#333638`)).multiplyScalar(kf?2.45:1),pf.emissive.copy(e).multiplyScalar(kf?1.6:0),_d.emissive.copy(e).multiplyScalar(kf?.4:0),vd.forEach(t=>{t.color.copy(e),t.visible=kf}),Df.forEach((t,i)=>{t.color.copy(e),t.visible=kf&&(i>=2||i===0)}),id(`#power`).setAttribute(`aria-checked`,kf),document.querySelectorAll(`#colors button`).forEach(e=>e.classList.toggle(`active`,kf&&Of===e.dataset.color)),Lf()}for(let[e,t]of Object.entries({"00baff":`Голубой`,"5285ff":`Синий`,ae70ff:`Фиолетовый`,ff599b:`Розовый`,ff914b:`Оранжевый`,"55e7a1":`Зелёный`,ffffff:`Белый`})){let n=document.createElement(`button`);n.title=t,n.dataset.color=`#`+e,n.style.setProperty(`--c`,n.dataset.color),n.onclick=()=>{Of=n.dataset.color,kf=!0,Af()},id(`#colors`).append(n)}id(`#power`).onclick=()=>{kf=!kf,Af()};var jf=[[.56,.228,.982,0,-6,0],[0,0,1,0,0,0],[ud,0,1.12,184,0,0],[0,ud-.001,1.1,0,0,0],[-ud,0,1.12,-183,0,0],[0,-ud+.001,1.05,0,-85,0]],Mf=[[`cpu`,`Процессор`,`AMD Ryzen 5 7500F`,[.23,.20,8.35,-46,34,-64],`cpu`],[`gpu`,`Видеокарта`,`RX 7900 GRE Hellhound`,[.22,-.91,1.39,-17,-65,0],`gpu`],[`memory-stick`,`DDR5-6800 · 2 × 24 ГБ · Hynix M-die`,`KingBank Star Blade`,[.24,.24,2.73,0,0,0],`ram`],[`droplets`,`Жидкостное охлаждение`,`Cougar Poseidon 240`,[.26,-.36,1.5,-46,58,18],`aio`],[`fan`,`Вентиляторы`,`Arctic P12 × 5`,[.75,-.81,1.04,-47,0,10],`fans`],[`power`,`Блок питания`,`Montech Gamma II`,[.81,.22,1.85,137,46,0],`psu`],[`computer`,`Корпус`,`Jonsbo Z20 White`,[-.83,.24,.89,0,0,0],`frame`],[`cpu`,`Материнская плата`,`Gigabyte B650M Gaming X AX`,[.07,.04,1.42,-56,-4,-57],`board`]],Nf=[...jf[0]],Pf=Nf,Ff=0,If;function Lf(){let[e,t,n,r,i,a]=Nf,o=cd.clientWidth,s=cd.clientHeight,c=Math.min(o/(o<600?526:574),s/(o<600?515:523))*n,l=s*(o<600?.024:.008),u=Math.max(445,862/n);if(panelAssembly.userData.inspect)c=Math.min(o/(o<600?510:574),s/230)*n;if(lab?.wind&&lab.outside)c*=Math.min(.73,Math.max(.45,218/(200+climate.env.wall)),o<600?.66:.73);if(lab?.macro&&!lab.wind&&!lab.spread)c*=3;Od.visible=(Ff<jf.length||Ff===jf.length+6)&&t>.04,od.aspect=o/s,od.fov=2*Math.atan(s/(2*c*u))*180/ld,od.setViewOffset(o,s,lab?.macro&&!lab.wind&&!lab.spread?o*lab.focus[0]:0,-l+(lab?.macro&&!lab.wind&&!lab.spread?s*lab.focus[1]:lab?.outside&&lab.wind?-s*.10:0),o,s),od.position.set(r+u*Math.sin(e)*Math.cos(t),i+u*Math.sin(t),a+u*Math.cos(e)*Math.cos(t));od.lookAt(r,i,a),od.updateProjectionMatrix(),photograph(),paintFlow()}function Rf(e){cancelAnimationFrame(If);let t=[...Nf],n=performance.now();Pf=[...e],t[0]-=2*ld*Math.round((t[0]-Pf[0])/(2*ld));function r(e){let i=Math.max(0,Math.min(1,(e-n)/540));Nf=Pf.map((e,n)=>t[n]+(e-t[n])*i*i*(3-2*i)),Lf(),i<1&&(If=requestAnimationFrame(r))}If=requestAnimationFrame(r)}function zf(e){Ff=e;let t=Mf[e-jf.length]?.[4];rf(t===`ram`),sd.shadowMap.needsUpdate=!0,Od.visible=!t||t===`frame`;for(let[e,n]of Object.entries(Ld)){let r=!t||t===e||t===`gpu`&&e===`gpuBracket`||t===`frame`&&e===`glass`;n.forEach(obj=>obj.visible=r&&(e!==`glass`||!lab.open)&&(!obj.userData.emptyCase||t==="frame")&&(!obj.userData.fanScrew||t!=="frame"))}document.querySelectorAll(`nav button,#parts button`).forEach((t,n)=>t.classList.toggle(`active`,e===n))}function Bf(e){if(typeof beforeView==="function")beforeView(e);let t=Ff>=jf.length||e>=jf.length;zf(e);let n=jf[e]||Mf[e-jf.length][3];t?(cancelAnimationFrame(If),Nf=[...n],Lf()):Rf(n)}document.querySelectorAll(`nav button`).forEach((e,t)=>e.onclick=()=>caseView(t)),Mf.forEach(([e,t,n],r)=>{let i=document.createElement(`button`);i.innerHTML=`<em><i data-lucide="`+e+`"></i></em><p>`+t+`<b>`+n+`</b></p><i data-lucide="chevron-right"></i>`,i.onclick=()=>Bf(Ff===r+jf.length?0:r+jf.length),id(`#parts`).append(i)}),Xu({icons:{Ruler:Ju,Box:Mu,Layers:zu,Mouse:Wu,Maximize:Vu,Plus:Gu,Minus:Uu,RotateCcw:qu,Lightbulb:Bu,X:Yu,ChevronRight:Nu,Cpu:Fu,Gpu:Ru,MemoryStick:Hu,Fan:Lu,Power:Ku,Computer:Pu,Droplets:Iu}});var Vf=(e,t,n)=>Math.max(t,Math.min(e,n));function Hf(e){if(lab.spread)sequence.manual=true;cancelAnimationFrame(If),Nf[2]=Vf(Nf[2]*e,.55,10),Lf()}id(`#plus`).onclick=()=>Hf(1.2),id(`#minus`).onclick=()=>Hf(1/1.2),id(`#reset`).onclick=()=>{if(lab.spread){sequence.manual=false;sequence.camera=[...jf[0]];poseSequence(sequence.t)}else Bf(0)},cd.onwheel=e=>{e.preventDefault(),Hf(Math.exp(-e.deltaY*.001))};var Uf=new Map;cd.onpointerdown=e=>{cd.setPointerCapture(e.pointerId),Uf.set(e.pointerId,e)},cd.onlostpointercapture=e=>Uf.delete(e.pointerId),cd.onpointermove=e=>{let t=Uf.get(e.pointerId);if(!t)return;if(lab.spread)sequence.manual=true;cancelAnimationFrame(If);let n=[...Uf.values()].find(t=>t.pointerId!==e.pointerId);if(n){let r=e=>Math.max(1,Math.hypot(e.clientX-n.clientX,e.clientY-n.clientY));Hf(r(e)/r(t))}else Nf[0]-=(e.clientX-t.clientX)*.009,Nf[1]=Vf(Nf[1]+(e.clientY-t.clientY)*.008,-1.56,1.56),!lab.spread&&Ff>=0&&Ff<jf.length&&zf(-1),Mf[Ff-jf.length]?.[4]==="frame"&&document.querySelector("nav .active")?.classList.remove("active"),Lf();Uf.set(e.pointerId,e)},id(`#measure`).onclick=()=>id(`#sizes`).showModal(),id(`#dismiss`).onclick=()=>id(`#sizes`).close(),prepareLab(),sd.soft||studioFinish(),id(`#help`).onclick=()=>id(`dialog`).showModal(),id(`#close`).onclick=()=>id(`dialog`).close(),id(`#full`).onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(),document.fullscreenEnabled||(id(`#full`).style.display=`none`),new ResizeObserver(()=>{sd.setSize(cd.clientWidth,cd.clientHeight),Lf()}).observe(cd),Af();
+wireHarness();zd(`cables`),ad.add(new Do(0xfffdfa,0xb7bdca,.51));function Ef(e,t,n,r,i){let a=new Wo(r,i);a.position.set(e,t,n),ad.add(a)}studioLight();var Df=[[-46,36,9],[10,74,22],[-20,-107,62],[-78,-92,42],[68,-92,44]].map(e=>{let t=new Vo(0xffffff,590,160,1.65);return t.position.set(...e),ad.add(t),t}),Of=`#00baff`,kf=!0;function Af(){let e=new Y(Of);gd.color.copy(kf?e:new Y(`#333638`)).multiplyScalar(kf?2.45:1),pf.emissive.copy(e).multiplyScalar(kf?1.6:0),_d.emissive.copy(e).multiplyScalar(kf?.4:0),vd.forEach(t=>{t.color.copy(e),t.visible=kf}),Df.forEach((t,i)=>{t.color.copy(e),t.visible=kf&&(i>=2||i===0)}),id(`#power`).setAttribute(`aria-checked`,kf),document.querySelectorAll(`#colors button`).forEach(e=>e.classList.toggle(`active`,kf&&Of===e.dataset.color)),Lf()}for(let[e,t]of Object.entries({"00baff":`Голубой`,"5285ff":`Синий`,ae70ff:`Фиолетовый`,ff599b:`Розовый`,ff914b:`Оранжевый`,"55e7a1":`Зелёный`,ffffff:`Белый`})){let n=document.createElement(`button`);n.title=t,n.dataset.color=`#`+e,n.style.setProperty(`--c`,n.dataset.color),n.onclick=()=>{Of=n.dataset.color,kf=!0,Af()},id(`#colors`).append(n)}id(`#power`).onclick=()=>{kf=!kf,Af()};var jf=[[.56,.228,.982,0,-6,0],[0,0,1,0,0,0],[ud,0,1.12,184,0,0],[0,ud-.001,1.1,0,0,0],[-ud,0,1.12,-183,0,0],[0,-ud+.001,1.05,0,-85,0]],Mf=[[`cpu`,`Процессор`,`AMD Ryzen 5 7500F`,[.23,.20,8.35,-46,34,-64],`cpu`],[`gpu`,`Видеокарта`,`RX 7900 GRE Hellhound`,[.22,-.91,1.39,-17,-65,0],`gpu`],[`memory-stick`,`DDR5-6800 · 2 × 24 ГБ · Hynix M-die`,`KingBank Star Blade`,[.24,.24,2.73,0,0,0],`ram`],[`droplets`,`Жидкостное охлаждение`,`Cougar Poseidon 240`,[.26,-.36,1.5,-46,58,18],`aio`],[`fan`,`Вентиляторы`,`Arctic P12 × 5`,[.75,-.81,1.04,-47,0,10],`fans`],[`power`,`Блок питания`,`Montech Gamma II`,[.81,.22,1.85,137,46,0],`psu`],[`computer`,`Корпус`,`Jonsbo Z20 White`,[-.83,.24,.89,0,0,0],`frame`],[`cpu`,`Материнская плата`,`Gigabyte B650M Gaming X AX`,[.07,.04,1.42,-56,-4,-57],`board`]],Nf=[...jf[0]],Pf=Nf,Ff=0,If;function Lf(){let[e,t,n,r,i,a]=Nf,o=cd.clientWidth,s=cd.clientHeight,c=Math.min(o/(o<600?526:574),s/(o<600?515:523))*n,l=s*(o<600?.024:.008),u=Math.max(445,862/n);if(panelAssembly.userData.inspect)c=Math.min(o/(o<600?510:574),s/230)*n;if(lab?.wind&&lab.outside)c*=Math.min(.73,Math.max(.45,218/(200+climate.env.wall)),o<600?.66:.73);if(lab?.macro&&!lab.wind&&!lab.spread)c*=3;Od.visible=(Ff<jf.length||Ff===jf.length+6)&&t>.04,od.aspect=o/s,od.fov=2*Math.atan(s/(2*c*u))*180/ld,od.setViewOffset(o,s,lab?.macro&&!lab.wind&&!lab.spread?o*lab.focus[0]:0,-l+(lab?.macro&&!lab.wind&&!lab.spread?s*lab.focus[1]:lab?.outside&&lab.wind?-s*.10:0),o,s),od.position.set(r+u*Math.sin(e)*Math.cos(t),i+u*Math.sin(t),a+u*Math.cos(e)*Math.cos(t));od.lookAt(r,i,a),od.updateProjectionMatrix(),photograph(),paintFlow()}function Rf(e){cancelAnimationFrame(If);let t=[...Nf],n=performance.now();Pf=[...e],t[0]-=2*ld*Math.round((t[0]-Pf[0])/(2*ld));function r(e){let i=Math.max(0,Math.min(1,(e-n)/540));Nf=Pf.map((e,n)=>t[n]+(e-t[n])*i*i*(3-2*i)),Lf(),i<1&&(If=requestAnimationFrame(r))}If=requestAnimationFrame(r)}function zf(e){Ff=e;let t=Mf[e-jf.length]?.[4];rf(t===`ram`),sd.shadowMap.needsUpdate=!0,Od.visible=!t||t===`frame`;for(let[e,n]of Object.entries(Ld)){let r=!t||t===e||t===`gpu`&&e===`gpuBracket`||t===`frame`&&e===`glass`;n.forEach(obj=>obj.visible=r&&(e!==`glass`||panelVisible(obj))&&(!obj.userData.emptyCase||t==="frame")&&(!obj.userData.fanScrew||t!=="frame"))}document.querySelectorAll(`nav button,#parts button`).forEach((t,n)=>t.classList.toggle(`active`,e===n))}function Bf(e){if(typeof beforeView==="function")beforeView(e);let t=Ff>=jf.length||e>=jf.length;zf(e);let n=jf[e]||Mf[e-jf.length][3];t?(cancelAnimationFrame(If),Nf=[...n],Lf()):Rf(n)}document.querySelectorAll(`nav button`).forEach((e,t)=>e.onclick=()=>caseView(t)),Mf.forEach(([e,t,n],r)=>{let i=document.createElement(`button`);i.innerHTML=`<em><i data-lucide="`+e+`"></i></em><p>`+t+`<b>`+n+`</b></p><i data-lucide="chevron-right"></i>`,i.onclick=()=>Bf(Ff===r+jf.length?0:r+jf.length),id(`#parts`).append(i)}),Xu({icons:{Ruler:Ju,Box:Mu,Layers:zu,Mouse:Wu,Maximize:Vu,Plus:Gu,Minus:Uu,RotateCcw:qu,Lightbulb:Bu,X:Yu,ChevronRight:Nu,Cpu:Fu,Gpu:Ru,MemoryStick:Hu,Fan:Lu,Power:Ku,Computer:Pu,Droplets:Iu}});var Vf=(e,t,n)=>Math.max(t,Math.min(e,n));function Hf(e){if(lab.spread)sequence.manual=true;cancelAnimationFrame(If),Nf[2]=Vf(Nf[2]*e,.55,10),Lf()}id(`#plus`).onclick=()=>Hf(1.2),id(`#minus`).onclick=()=>Hf(1/1.2),id(`#reset`).onclick=()=>{if(lab.spread){sequence.manual=false;sequence.camera=[...jf[0]];poseSequence(sequence.t)}else Bf(0)},cd.onwheel=e=>{e.preventDefault(),Hf(Math.exp(-e.deltaY*.001))};var Uf=new Map;cd.onpointerdown=e=>{cd.setPointerCapture(e.pointerId),Uf.set(e.pointerId,e)},cd.onlostpointercapture=e=>Uf.delete(e.pointerId),cd.onpointermove=e=>{let t=Uf.get(e.pointerId);if(!t)return;if(lab.spread)sequence.manual=true;cancelAnimationFrame(If);let n=[...Uf.values()].find(t=>t.pointerId!==e.pointerId);if(n){let r=e=>Math.max(1,Math.hypot(e.clientX-n.clientX,e.clientY-n.clientY));Hf(r(e)/r(t))}else Nf[0]-=(e.clientX-t.clientX)*.009,Nf[1]=Vf(Nf[1]+(e.clientY-t.clientY)*.008,-1.56,1.56),!lab.spread&&Ff>=0&&Ff<jf.length&&zf(-1),Mf[Ff-jf.length]?.[4]==="frame"&&document.querySelector("nav .active")?.classList.remove("active"),Lf();Uf.set(e.pointerId,e)},id(`#measure`).onclick=()=>id(`#sizes`).showModal(),id(`#dismiss`).onclick=()=>id(`#sizes`).close(),prepareLab(),sd.soft||studioFinish(),id(`#help`).onclick=()=>id(`dialog`).showModal(),id(`#close`).onclick=()=>id(`dialog`).close(),id(`#full`).onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(),document.fullscreenEnabled||(id(`#full`).style.display=`none`),new ResizeObserver(()=>{sd.setSize(cd.clientWidth,cd.clientHeight),Lf()}).observe(cd),Af();
 var lab
 function prepareLab(){
  const overlay=document.createElement('canvas')
  overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
  cd.append(overlay)
- lab={overlay,showExterior:true,outside:true,open:false,wind:false,spread:false,orig:new Map,obstacles:[],rpm:[1000,1200,900,1100,900,1000,1200,1100,1100],sign:[1,1,-1,1,-1,1,1,1,1],particles:[]}
+ lab={overlay,showExterior:true,outside:true,open:false,sideMesh:false,wind:false,spread:false,orig:new Map,obstacles:[],rpm:[1000,1200,900,1100,900,1000,1200,1100,1100],sign:[1,1,-1,1,-1,1,1,1,1],particles:[]}
  for(let [key,items] of Object.entries(Ld))for(let item of items){
   lab.orig.set(item,item.position.clone())
   if(['board','ram','cpu'].includes(key)&&!item.isSprite){
@@ -6029,10 +6040,12 @@ function beforeView(i){
 id('#flipGPU').onclick=flipCard
 id('#returnBuild').onclick=()=>Bf(0)
 id('#explode').onclick=toggleSequence
-id('#glass').onclick=()=>{
- lab.open=!lab.open;id('#glass').textContent=lab.open?'Вернуть стекло':'Снять стекло'
- sd.shadowMap.needsUpdate=true;id('#glass').classList.toggle('active',lab.open)
- Ld.glass.forEach(o=>o.visible=!lab.open);Lf();if(lab.wind)calculate()
+id('#glass').onchange=()=>{
+ const panel=id('#glass').value
+ lab.open=panel==='open';lab.sideMesh=panel==='mesh'
+ sd.shadowMap.needsUpdate=true
+ Ld.glass.forEach(o=>o.visible=panelVisible(o))
+ Lf();if(lab.wind)calculate()
 }
 let downPoint
 cd.addEventListener('pointerdown',e=>downPoint=Uf.size===1?[e.clientX,e.clientY]:null)
@@ -6079,7 +6092,7 @@ function setupScope(){
   const f=lab.field,d=Number(b.dataset.source)
   if(!f)return
   const jet=[...f.outside.intakes,...f.outside.jets].filter(j=>j.d===d).sort((a,b)=>b.q-a.q)[0]
-  smokeSource(jet?jet.path[jet.intake?3:6].slice():[[-185-Math.min(60,climate.env.wall*.5),0,0],[235,0,0],[0,-147.5-climate.env.gap/2,0],[0,205,0]][d])
+  smokeSource(jet?jet.path[jet.intake?3:6].slice():[[-185-Math.min(60,climate.env.wall*.5),0,0],[235,0,0],[0,-147.5-climate.env.gap/2,0],[0,205,0],null,[0,0,145]][d])
  }
  let start
  cd.addEventListener('pointerdown',e=>start=[e.clientX,e.clientY])
@@ -6200,6 +6213,7 @@ function updateScope(){
  for(const b of document.querySelectorAll('#layers button'))b.setAttribute('aria-pressed',String(b.dataset.view===s.mode))
  id('#plane').hidden=['flow','volume'].includes(s.mode)
  s.source=null
+ id('[data-source="5"]').hidden=!lab.open&&!lab.sideMesh
  id('#outsideSmoke').hidden=!smoke||!lab.outside
  id('#profile').hidden=id('#profileLabel').hidden=false
  id('#puff').hidden=!smoke
@@ -6316,7 +6330,7 @@ function thermal(){
 }
 climateControls()
 
-import {createBench} from './bench.js?v=0.6.0'
+import {createBench} from './bench.js?v=0.6.1'
 function controls(){
  for(const [f,i] of [2,1,6,0,5].entries()){
   Ld.fans[f].rotation[i===2?'y':'x']=ud*lab.sign[i]*(i===2?-1:1)
@@ -6338,7 +6352,7 @@ controls()
 id('#defaults').onclick=()=>{
  lab.showExterior=true;scopeLab.mode="flow";Object.assign(scopeLab,{x:19,y:18,z:14,nx:46,ny:37,nz:23});id("#depth").max=22;id("#depth").value=8;climate.mesh=[200,0,0,0];climate.load=[23,95,260];reference=null;climateControls()
  lab.rpm=[1000,1200,900,1100,900,1000,1200,1100,1100];lab.sign=[1,1,-1,1,-1,1,1,1,1];benchUI.reset();controls()
- if(lab.open)id('#glass').click();else calculate()
+ id('#glass').value='glass';id('#glass').onchange()
 }
 
 function calculate(background=false){
@@ -6350,20 +6364,20 @@ function calculate(background=false){
  paintFlow()
  lab.timer=setTimeout(()=>{
   if(!lab.wind)return
-  let worker=lab.worker=new Worker('./flow.js?v=0.6.0')
+  let worker=lab.worker=new Worker('./flow.js?v=0.6.1')
   worker.onerror=()=>{lab.pending=false;id('#reportMeta').textContent=id('#status').textContent='Не удалось рассчитать поток. Обновите страницу.'}
   worker.onmessage=({data:f})=>{
    if(worker!==lab.worker)return
    worker.terminate();lab.field=f;lab.pending=false;thermal()
    for(let k of ['inlet','outlet'])id('#'+k).textContent=f[k].toFixed(1)+' м³/ч'
-   id('#status').textContent=f.peak?'Сетка ≈ '+(f.grid[0]===46?8:6)+' мм · '+(lab.open?'без стекла':'со стеклом'):'Все вентиляторы остановлены'
+   id('#status').textContent=f.peak?'Сетка ≈ '+(f.grid[0]===46?8:6)+' мм · '+(lab.sideMesh?'панель Mesh':lab.open?'без панели':'со стеклом'):'Все вентиляторы остановлены'
    lab.limit=Math.max(.1,Math.min(2,Math.ceil(f.peak*2)/2))
    id('#peak').textContent=lab.limit.toFixed(1)+(f.peak>lab.limit?'+':'')
    updateScope();lab.particles=Array.from({length:850},()=>({age:0}))
    for(let j=0;j<12;j++)advance(.028)
    Lf()
   }
-  let {rpm,sign,open,obstacles}=lab;worker.postMessage({env:climate.env,load:climate.load,mesh:climate.mesh,rpm,sign,open,obstacles})
+  let {rpm,sign,open,obstacles}=lab;worker.postMessage({sideMesh:lab.sideMesh,env:climate.env,load:climate.load,mesh:climate.mesh,rpm,sign,open,obstacles})
  },130)
 }
 // Responsive studio controls. Use the viewport even when the browser does

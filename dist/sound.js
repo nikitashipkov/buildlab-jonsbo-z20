@@ -63,17 +63,17 @@ function buildEngine(ctx){
    const mesh=config.mesh[meshIndex[i]]||0
    const intake=[1,6].includes(i)?config.sign[i]<0:config.sign[i]>0
    const restriction=mesh?180/(mesh+180):0
-   const panel=open?1:internal ? .58:.84
+   const panel=open?1:config.sideMesh?(internal ? .86:.94):internal ? .58:.84
    const level=pump ? .032:(gpu ? .32:i===4 ? .17:.245)*ratio**2.5
    const enabled=solo<0||solo===i
    const tau=swap ? .045:.24
    ramp(s.pan,clamp(side/(175+distance*90),-.9,.9),.065)
    ramp(s.gain,enabled?level*panel/(.42+range):0,enabled?tau:.04)
-   ramp(s.cutoff,(open?9000:internal?1900:4200)/(1+distance*.22),.09)
+   ramp(s.cutoff,(open?9000:config.sideMesh?6500:internal?1900:4200)/(1+distance*.22),.09)
    ramp(s.wind,pump?520:(gpu?420:190)+ratio*(gpu?1250:720),tau)
    ramp(s.whistle,700+ratio*(1400+restriction*850),tau)
    ramp(s.hiss,pump ? .02:gpu ? .18:.18+(intake ? .9:.58)*restriction,.1)
-   ramp(s.rumble,pump ? .2:(open ? .15:.34)+.75*Math.exp(-(((hz-118)/15)**2)),tau)
+   ramp(s.rumble,pump ? .2:(open ? .15:config.sideMesh ? .22:.34)+.75*Math.exp(-(((hz-118)/15)**2)),tau)
    ramp(s.pitch,Math.max(1,hz),tau)
    ramp(s.motor,pump ? .85:.19+.07*restriction,tau)
   })
@@ -87,7 +87,7 @@ export function setupListening({lab,climate,names,profiles,camera}){
  const solo=el('soundSolo'),volume=el('soundLevel'),distance=el('soundDistance')
  const selector=el('soundProfiles'),a=el('soundA'),b=el('soundB')
  let context,engine,interval,selected=null,reference=null,listeningB=false,epoch=0
- const current=()=>({rpm:lab.rpm,sign:lab.sign,mesh:climate.mesh,open:lab.open})
+ const current=()=>({rpm:lab.rpm,sign:lab.sign,mesh:climate.mesh,sideMesh:lab.sideMesh,open:lab.open})
  for(const [i,name] of [...names,'Помпа СЖО'].entries())solo.add(new Option(name,i))
  function refreshChoices(){
   const previous=selector.value
@@ -105,7 +105,7 @@ export function setupListening({lab,climate,names,profiles,camera}){
   const rpm=cfg.rpm[+solo.value]
   const status=+solo.value===9?'Помпа · постоянный тон':+solo.value<0?
    cfg.rpm.filter(r=>r>0).length+' из 9 вентиляторов и помпа':rpm?rpm+' об/мин':'Остановлен'
-  const value=status+' · '+(cfg.open?'без стекла':'со стеклом')
+  const value=status+' · '+(cfg.sideMesh?'панель Mesh':cfg.open?'без панели':'со стеклом')
   if(el('sourceInfo').textContent!==value)el('sourceInfo').textContent=value
  }
  function switchProfile(useB){

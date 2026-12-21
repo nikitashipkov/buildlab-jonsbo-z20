@@ -226,7 +226,7 @@ test('report deep link loads measured results and exports them on mobile', async
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width:376,height:820});
-  await page.goto(address+'?v=0.6.0#report');
+  await page.goto(address+'?v=0.6.1#report');
   await expect(page.locator('#reportSheet')).toBeVisible();
   await expect(page.locator('#reportNumbers b')).toHaveCount(4);
   await expect(page.locator('#findings')).toContainText('Пик воздуха');
@@ -309,4 +309,40 @@ test('tuner ranks profiles and applies independent CPU and GPU curves', async ({
     await page.locator('#rotor').selectOption(String(i));
     await expect(page.locator('#source')).toHaveValue(name);
   }
+});
+
+test('side mesh passes air through the perforations only',()=>{
+  const solve=require('../dist/flow.js');
+  const run=options=>solve({...options,rpm:[1000,1200,900,1100,900,1000,1200,1100,1100],sign:[1,1,-1,1,-1,1,1,1,1],mesh:[200,0,0,0]});
+  const glass=run({}),mesh=run({sideMesh:true}),open=run({open:true});
+  expect(glass.incomingFlow[5]).toBe(0);
+  expect(mesh.incomingFlow[5]).toBeGreaterThan(0);
+  expect(mesh.incomingFlow[5]).toBeLessThan(open.incomingFlow[5]);
+  expect(mesh.outside.discharge[5]).toBeGreaterThan(0);
+  expect(mesh.outside.intakes.filter(j=>j.d===5).every(j=>Math.abs(j.pos[0])<164.5&&Math.abs(j.pos[1])<126.5)).toBe(true);
+});
+
+test('side panel selection changes airflow and survives profile loading',async({page})=>{
+  test.setTimeout(150000);
+  await page.setViewportSize({width:782,height:880});
+  await page.goto(address);
+  await page.locator('#glass').selectOption('mesh');
+  await page.waitForTimeout(1100);
+  await page.screenshot({path:'test-results/mesh.png'});
+  await page.locator('#air').press('Enter');
+  await expect(page.locator('#outletList')).toContainText('Сбоку');
+  await page.locator('[data-view=smoke]').press('Enter');
+  await page.locator('[data-source="5"]').press('Enter');
+  await expect(page.locator('#probe')).toHaveText('Внешняя точка');
+  await page.locator('[data-pane=fans]').press('Enter');
+  await page.locator('#rigs summary').click();
+  await page.locator('#rigName').fill('Mesh');
+  await page.locator('#saveRig').click();
+  await page.locator('#glass').selectOption('open');
+  await page.locator('#saved').selectOption('Mesh');
+  await page.locator('#applyRig').click();
+  await expect(page.locator('#glass')).toHaveValue('mesh');
+  await page.locator('#glass').selectOption('glass');
+  await expect(page.locator('#inlet')).toHaveText(/м³/);
+  await expect(page.locator('#outletList')).not.toContainText('Сбоку');
 });
