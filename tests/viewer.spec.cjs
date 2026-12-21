@@ -446,3 +446,20 @@ test('scene menus share the dock and dismiss after selection or Escape',async({p
   await expect(page.locator('#studioTools')).toBeHidden();
   await expect(dock.getByText('Инструменты')).toBeFocused();
 });
+
+test('uses the system theme and remembers a keyboard toggle on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(address);
+  const root = page.locator('html');
+  const toggle = page.getByRole('button', { name: 'Тёмная тема' });
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('aside')).toHaveCSS('background-color', 'rgb(17, 26, 37)');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toBeInViewport();
+  await toggle.press('Enter');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+});

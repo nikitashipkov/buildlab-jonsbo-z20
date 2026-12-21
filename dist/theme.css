@@ -1,0 +1,59 @@
+/* Application theme. The 3D lighting mode and simulation palette are independent. */
+#themeToggle{min-width:40px;min-height:40px;padding:8px;flex-shrink:0}
+#themeToggle svg{width:18px;height:18px}
+#themeToggle .sun,html[data-theme=dark] #themeToggle .moon{display:none}
+html[data-theme=dark] #themeToggle .sun{display:block}
+#themeToggle:focus-visible{outline:2px solid #d45d32;outline-offset:2px}
+@media(max-width:680px){
+  #themeToggle{min-width:36px;padding:5px}
+  header .tabs{gap:7px}
+}
+html[data-theme=dark]{
+  color-scheme:dark;
+  --ink:#e7edf5;--muted:#a9bacc;--line:1px solid #2d3e51;--accent:#ff875d;
+  --theme-base:#111a25;--theme-panel:#172433;--theme-control:#22364a;
+  --theme-hover:#2c465f;--theme-edge:#3e566c;--theme-aqua:#85dfd1;
+}
+[data-theme=dark] body,[data-theme=dark] header,[data-theme=dark] aside{
+  background:var(--theme-base);color:var(--ink)
+}
+[data-theme=dark] button:hover{background:#ffffff14}
+[data-theme=dark] :is(button,summary,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-theme=dark] body:not(.wind):not(.evening) section{
+  background:radial-gradient(ellipse at 42% 34%,#384d63,#202f42 54%,#121d2b);
+  color:var(--ink)
+}
+[data-theme=dark] :is(label,.title label,#parts button>svg,#buildExit,#buildTime,summary){color:var(--muted)}
+[data-theme=dark] :is(#parts button:hover,#parts .active,.dock summary:hover,.dock button:hover){background:var(--theme-control)}
+[data-theme=dark] :is(dialog,#reportSheet,#reportSheet .engHead,#buildTransport,.dock,nav,.zoom){
+  background:var(--theme-panel);color:var(--ink);border-color:var(--theme-edge)
+}
+[data-theme=dark] :is(#sizes a,#helpDialog a){color:var(--theme-aqua)}
+[data-theme=dark] :is(#layoutMode,#flow #layer,#rigName,#actions #glass,#reportSheet #closeReport){
+  background:var(--theme-control);color:var(--ink);border-color:var(--theme-edge)
+}
+[data-theme=dark] body:not(.wind) #actions button:not(.active):not([aria-pressed=true]){
+  background:var(--theme-control);color:var(--ink);border-color:var(--theme-edge)
+}
+[data-theme=dark] body:not(.wind) #actions button:not(.active):not([aria-pressed=true]):hover{background:var(--theme-hover)}
+[data-theme=dark] :is(#actions button[aria-pressed=true],#actions .active,.pair button:first-child,#buildPlay){
+  background:#354f69;color:var(--ink)
+}
+[data-theme=dark] #power[aria-checked=true]{background:#327972}
+[data-theme=dark] :is(#flow #jump button,#flow .stats>div,#flow #settings,#flow .labPane #baseline,#flow #baseline,#flow #outlets,#flow #filters #clearMesh,#partsHeat span,#flow .rigMetrics,#flow #mountLab button,#flow #tuner :is(button,select),#maintenance :is(button,select)){
+  background:var(--theme-control);color:var(--ink)
+}
+[data-theme=dark] :is(#flow #jump button[aria-pressed=true],#flow #tuner :is(#searchRig,#acceptRig,[aria-pressed=true]),#flow #mountLab :is(#compareMount,[aria-pressed=true]),#flow #openReport,#reportSheet #saveReport,#reportSheet #comparePhysics){
+  background:#155952;color:#eefbf8
+}
+[data-theme=dark] :is(#flow .stats b,#flow .layerChoice,#flow #outlets #exterior,#flow #tuner,#flow #mountLab,#maintenance,#reportSheet #engineering,#reportNumbers b,#reportSheet #surfaceTemps b){color:var(--ink)}
+[data-theme=dark] :is(#flow #balance,#flow #filters,#filters output,#flow #filters label .row,#flow #thermal>small,#curve label,#loads label,#outletList,#outlets #exterior:after,#flow #tuner p,#mountLab p,#maintenance :is(p,label),.ageLine,#months,#reportMeta,#reportSheet #engineering p,#reportSheet #surfaceTemps span,#reportSheet summary){color:var(--muted)}
+[data-theme=dark] :is(#flow #tuner summary,#mountName,#outlets #exterior[aria-pressed=true]:after,.airLine b){color:var(--theme-aqua)}
+[data-theme=dark] .airLine+.airLine b{color:#ffae82}
+[data-theme=dark] :is(#flow #outsideSmoke button,#mountResult td:last-child){background:#1b3c4e;color:#a8e8f4;border-color:#416478}
+[data-theme=dark] :is(#flow #overview details,#flow #fans details,#flow #options details,#maintenance details,#mountResult :is(td,th),#reportSheet .engHead,#reportSheet #comparisonPhysics p){border-color:var(--theme-edge)}
+[data-theme=dark] #reportNumbers div{background:var(--theme-control);color:var(--muted)}
+[data-theme=dark] #reportNumbers div:first-child b{color:#ffae82}
+[data-theme=dark] #reportNumbers div:nth-child(2) b{color:var(--theme-aqua)}
+[data-theme=dark] :is(body[data-layout=book] aside,body[data-layout=table] main aside){border-color:var(--theme-edge)}
+html[data-theme=light]{color-scheme:light}
